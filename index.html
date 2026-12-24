@@ -52,8 +52,9 @@ body.brushing #grid{touch-action:none;user-select:none;-webkit-user-select:none;
 
 /* ---------- Нижняя навигация ---------- */
 #nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--surf);border-top:1px solid var(--line);padding-bottom:var(--sb)}
-#nav div{max-width:540px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--nav)}
+#nav div{max-width:540px;margin:auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--nav)}
 #nav button{display:grid;place-items:center;align-content:center;gap:3px;font-size:12.5px;color:var(--ink2);position:relative}
+@media (max-width:359px){#nav button{font-size:11.5px}}
 #nav button[aria-current=page]{color:var(--ink);font-weight:700}
 #nav button[aria-current=page]::before{content:"";position:absolute;top:-1px;width:36px;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
 #nav .alert::after{content:"";position:absolute;top:11px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--warn)}
@@ -441,7 +442,7 @@ try{var u=JSON.parse(localStorage.getItem('grafik.ui')||'{}');if(u.theme)documen
 /* =====================================================================
    1. СПРАВОЧНИКИ
    ===================================================================== */
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const TYPES = {
   D:{name:'День',       icon:'sun'},
   N:{name:'Ночь',       icon:'moon'},
@@ -484,6 +485,7 @@ const ICONS = {
   star:'M12 4l2.400 5 5.5.7-4 3.800 1 5.5-4.900-2.700L7.100 19l1-5.5-4-3.800 5.5-.7z',
   drop:'M12 3.5c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z',
   copy:'M9 8.5h10.5v11.5H9zM15 8.5V4.5H4.5V16H9',
+  wallet:'M4 8h14a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 8V6.5a2 2 0 0 1 2-2h10V8M16 13.7h.4',
   cloud:'M7 18.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.3 3.9 3.9 0 0 1-.6 7.7z',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -706,9 +708,9 @@ function render() {
     return;
   }
   const act = document.activeElement?.dataset?.k;
-  $('#nav div').innerHTML = [['month','cal','Месяц'],['year','year','Год'],['stats','stats','Статистика'],['settings','set','Настройки']]
+  $('#nav div').innerHTML = [['month','cal','Месяц'],['year','year','Год'],['stats','stats','Статистика'],...(VIEW?[]:[['money','wallet','Деньги']]),['settings','set','Настройки']]
     .map(([v,i,t]) => `<button data-act="view" data-v="${v}" data-k="n${v}" class="${v==='settings'&&sync.err?'alert':''}" ${ui.view===v?'aria-current="page"':''}>${ic(i)}${t}</button>`).join('');
-  $('#view').innerHTML = (VIEW ? `<div class="ro"><span>${view.err || 'Только просмотр' + (view.at ? ', обновлено ' + new Date(view.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}) : '')}</span></div>` : '') + {month:vMonth, year:vYear, stats:vStats, settings:vSettings}[ui.view]();
+  $('#view').innerHTML = (VIEW ? `<div class="ro"><span>${view.err || 'Только просмотр' + (view.at ? ', обновлено ' + new Date(view.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}) : '')}</span></div>` : '') + {month:vMonth, year:vYear, stats:vStats, money:vMoney, settings:vSettings}[ui.view]();
   renderPanel();
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   if (act) document.querySelector(`[data-k="${CSS.escape(act)}"]`)?.focus({preventScroll:true});
@@ -862,11 +864,11 @@ function vStats() {
     <div class="leg">${KEYS.map(k => `<button data-act="series" data-v="${k}" data-k="s${k}" aria-pressed="${!ui.off.includes(k)}" title="Показать или скрыть на графике"><b>${dotOf(k)}${tot[k]}</b>${TYPES[k].name}</button>`).join('')}<div><b>${tot.shifts}</b>Всего смен</div></div>
     <p class="read"><b>${pick.label}:</b> ${nShifts(pick.c.shifts)}${KEYS.filter(k=>pick.c[k]).map(k=>`, ${TYPES[k].name.toLowerCase()} ${pick.c[k]}`).join('')}</p>
     ${chart(rows, pick.id)}
-    ${wide()?vPay(pid,byM)+extra[0]:''}${a2}<h2 class="sec">${byM?'По месяцам':'По годам'}</h2>
+    ${wide()?extra[0]:''}${a2}<h2 class="sec">${byM?'По месяцам':'По годам'}</h2>
     <table class="tbl"><thead><tr><th><span class="vh">Период</span></th>${['День','Ночь','Вых.','Отп.','Больн.','Смен'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r => `<tr class="${r.now?'on':''}"><th scope="row"><button data-act="${byM?'openMonth':'openYear'}" data-v="${r.id}" data-k="r${r.id}">${r.label}</button></th>${[...KEYS,'shifts'].map(k=>`<td class="${r.c[k]?'':'z'}">${r.c[k]}</td>`).join('')}</tr>`).join('')}</tbody>
     <tfoot><tr><th scope="row">Итого</th>${[...KEYS,'shifts'].map(k=>`<td>${tot[k]}</td>`).join('')}</tr></tfoot></table>
-    ${wide()?'':vPay(pid,byM)+extra[0]}${extra[1]}${ft}${a3}`;
+    ${wide()?'':extra[0]}${extra[1]}${ft}${a3}`;
 }
 function chart(rows, on, o = {}) {
   const act = o.act || 'bar', ks = o.ks || ['D','N','V','S','O'].filter(k => !ui.off.includes(k)), big = wide(), W = big ? (contentW()-56)/2 : contentW(), H = o.h || (big ? 270 : 200), L = 28, B = 24, T = 20;
@@ -955,35 +957,36 @@ function extras(pid, rows, pick) {
 /* ---- Зарплата ---- */
 let payJob = '';                   // выбранное место, пусто = все
 const addUp = a => a.reduce((x,v) => x+(v||0), 0);
-function vPay(pid, byM) {
-  if (VIEW || pid !== people()[0].id) return '';
+let moneyMode = 'months';           // своя память, отдельно от «Статистики»
+function vMoney() {
+  const byM = moneyMode === 'months';
   const y = cur.y, t = parts(now), years = [...new Set(Object.entries(state.pays).filter(([,f]) => hasPay(f)).map(([k]) => +k.slice(0,4)))].sort((a,b) => a-b);
   if (payJob && !years.some(q => payYear(q,payJob).some(Boolean))) payJob = '';
   const months = payYear(y,payJob), jobSum = j => byM ? addUp(payYear(y,j).map(f => f && f.sum)) : addUp(years.flatMap(q => payYear(q,j).map(f => f && f.sum)));
   const jobs = JK.filter(j => j !== 'o' || years.some(q => payYear(q,'o').some(Boolean)));
-  const head = `<div class="secrow"><h2 class="sec">Зарплата</h2></div>
-    <div class="leg jobs">${[['','Всего'],...jobs.map(j => [j,JOBS[j]])].map(([j,n]) => `<button data-act="payJob" data-v="${j}" data-k="j${j}" aria-pressed="${payJob===j}"><b>${Math.round(jobSum(j)).toLocaleString('ru')}</b>${n}</button>`).join('')}</div>`;
+  const top = `${byM ? yearBar(false) : '<div class="bar"><h2>Все годы</h2></div>'}
+    <div class="seg stats-seg" style="margin-bottom:16px"><button data-act="moneyMode" data-v="months" data-k="mm" aria-pressed="${byM}">По месяцам</button><button data-act="moneyMode" data-v="years" data-k="my" aria-pressed="${!byM}">По годам</button></div>`;
+  const page = (a, b) => top + (wide() ? `<div class="cols"><div>${a}</div><div>${b}</div></div>` : a + b);
+  const head = `<div class="leg jobs">${[['','Всего'],...jobs.map(j => [j,JOBS[j]])].map(([j,n]) => `<button data-act="payJob" data-v="${j}" data-k="j${j}" aria-pressed="${payJob===j}"><b>${Math.round(jobSum(j)).toLocaleString('ru')}</b>${n}</button>`).join('')}</div>`;
   const key = list => { const u = PAYF.filter(k => list.some(f => f && f[k])); return u.length > 1 ? `<div class="paykey">${u.map(k => `<span><i class="dot" style="--c:${PARTS[k][2]}"></i>${PARTS[k][0]}</span>`).join('')}</div>` : ''; };
   const say = f => f ? money(f.sum) + PAYF.filter(k => f[k]).map(k => `, ${PARTS[k][0].toLowerCase()} ${money(f[k])}`).join('') : 'не внесено';
   const segs = f => f ? PAYF.map(k => [f[k]||0, PARTS[k][2]]) : [];
   if (!byM) {
-    if (!years.length) return '';
+    if (!years.length) return page('<p class="hint">Пока ничего не внесено. Откройте «По месяцам» и добавьте первую выплату.</p>', '');
     const rows = years.map(q => { const l = payYear(q,payJob).filter(Boolean), f = {sum:addUp(l.map(v => v.sum))}; PAYF.forEach(k => { f[k] = addUp(l.map(v => v[k])); }); return {y:q, n:l.length, f}; }).filter(q => q.n);
     const on = rows.find(q => q.y===statSel) || rows.find(q => q.y===t.y) || rows[rows.length-1];
-    return `${head}${key(rows.map(q => q.f))}<p class="read"><b>${on.y}:</b> ${say(on.f)}</p>${moneyChart(rows.map(q => ({id:q.y, label:q.y, segs:segs(q.f)})), on.y)}
-      <table class="tbl pay"><thead><tr><th><span class="vh">Год</span></th><th scope="col">Месяцев</th><th scope="col">В среднем</th><th scope="col">За год</th></tr></thead><tbody>${rows.map(q => `<tr class="${q.y===t.y?'on':''}"><th scope="row"><button data-act="openYear" data-v="${q.y}">${q.y}</button></th><td>${q.n}</td><td>${money(q.f.sum/q.n)}</td><td>${money(q.f.sum)}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Итого</th><td>${addUp(rows.map(q=>q.n))}</td><td>${money(addUp(rows.map(q=>q.f.sum))/addUp(rows.map(q=>q.n)))}</td><td>${money(addUp(rows.map(q=>q.f.sum)))}</td></tr></tfoot></table>`;
+    return page(`${head}${key(rows.map(q => q.f))}<p class="read"><b>${on.y}:</b> ${say(on.f)}</p>${moneyChart(rows.map(q => ({id:q.y, label:q.y, segs:segs(q.f)})), on.y)}`, `<table class="tbl pay"><thead><tr><th><span class="vh">Год</span></th><th scope="col">Месяцев</th><th scope="col">В среднем</th><th scope="col">За год</th></tr></thead><tbody>${rows.map(q => `<tr class="${q.y===t.y?'on':''}"><th scope="row"><button data-act="openYear" data-v="${q.y}">${q.y}</button></th><td>${q.n}</td><td>${money(q.f.sum/q.n)}</td><td>${money(q.f.sum)}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Итого</th><td>${addUp(rows.map(q=>q.n))}</td><td>${money(addUp(rows.map(q=>q.f.sum))/addUp(rows.map(q=>q.n)))}</td><td>${money(addUp(rows.map(q=>q.f.sum)))}</td></tr></tfoot></table>`);
   }
   const on = statSel ?? (y===t.y ? t.m : 0), list = months.filter(Boolean), sum = addUp(list.map(f => f.sum)), prev = payYear(y-1,payJob);
   const same = months.map((f,m) => f && prev[m] ? f.sum-prev[m].sum : null).filter(v => v!==null), d = addUp(same), best = months.reduce((b,f,m) => f && (b<0 || f.sum>months[b].sum) ? m : b, -1);
   const num = v => v==null ? '<td class="z">–</td>' : `<td class="${v?'':'z'}">${Math.round(v).toLocaleString('ru')}</td>`;
   const addBtn = `<button class="btn main" data-act="payMonth" data-v="${on}" data-k="payadd" style="margin:0 0 14px">Внести за ${MONTHS[on].toLowerCase()}</button>`;
-  return `${head}${addBtn}${list.length ? `<p class="hint">В среднем ${money(sum/list.length)} в месяц. Рекорд: ${MONTHS[best].toLowerCase()}, ${money(months[best].sum)}.${same.length ? ` ${d>=0?'Больше':'Меньше'}, чем за те же месяцы ${y-1} года, на ${money(Math.abs(d))}.` : ''}</p>
-    ${key(list)}<p class="read"><b>${MONTHS[on]}:</b> ${say(months[on])}</p>${moneyChart(months.map((f,m) => ({id:m, label:MON[m], segs:segs(f)})), on)}` : `<p class="hint" style="margin-bottom:8px">За ${y} год ничего не внесено.</p>`}
-    <table class="tbl got"><thead><tr><th><span class="vh">Месяц</span></th>${PAYF.map(k => `<th scope="col">${PARTS[k][1]}</th>`).join('')}<th scope="col">Сумма</th></tr></thead><tbody>${MONTHS.map((l,m) => { const f = months[m]; return `<tr class="${y===t.y&&m===t.m?'on':''}"><th scope="row"><button data-act="payMonth" data-v="${m}" data-k="py${m}" aria-label="${l}: открыть">${MON[m]}</button></th>${PAYF.map(k => num(f && f[k])).join('')}${num(f && f.sum)}</tr>`; }).join('')}</tbody>${list.length?`<tfoot><tr><th scope="row">Год</th>${PAYF.map(k => num(addUp(list.map(f => f[k])))).join('')}${num(sum)}</tr></tfoot>`:''}</table>
-    <p class="hint" style="margin-top:8px">Коснитесь названия месяца, чтобы внести или исправить суммы.</p>`;
+  return page(`${head}${addBtn}${list.length ? `<p class="hint">В среднем ${money(sum/list.length)} в месяц. Рекорд: ${MONTHS[best].toLowerCase()}, ${money(months[best].sum)}.${same.length ? ` ${d>=0?'Больше':'Меньше'}, чем за те же месяцы ${y-1} года, на ${money(Math.abs(d))}.` : ''}</p>
+    ${key(list)}<p class="read"><b>${MONTHS[on]}:</b> ${say(months[on])}</p>${moneyChart(months.map((f,m) => ({id:m, label:MON[m], segs:segs(f)})), on)}` : `<p class="hint" style="margin-bottom:8px">За ${y} год ничего не внесено.</p>`}`, `<table class="tbl got"><thead><tr><th><span class="vh">Месяц</span></th>${PAYF.map(k => `<th scope="col">${PARTS[k][1]}</th>`).join('')}<th scope="col">Сумма</th></tr></thead><tbody>${MONTHS.map((l,m) => { const f = months[m]; return `<tr class="${y===t.y&&m===t.m?'on':''}"><th scope="row"><button data-act="payMonth" data-v="${m}" data-k="py${m}" aria-label="${l}: открыть">${MON[m]}</button></th>${PAYF.map(k => num(f && f[k])).join('')}${num(f && f.sum)}</tr>`; }).join('')}</tbody>${list.length?`<tfoot><tr><th scope="row">Год</th>${PAYF.map(k => num(addUp(list.map(f => f[k])))).join('')}${num(sum)}</tr></tfoot>`:''}</table>
+    <p class="hint" style="margin-top:8px">Коснитесь названия месяца, чтобы внести или исправить суммы.</p>`);
 }
 function moneyChart(cols, on) {    // cols: [{id, label, segs:[[сумма, цвет]]}]
-  const sums = cols.map(c => c.segs.reduce((a,[v]) => a+v, 0)), W = wide() ? (contentW()-56)/2 : contentW(), H = 190, L = 34, B = 24, T = 20, ph = H-B-T, max = Math.max(1, ...sums);
+  const sums = cols.map(c => c.segs.reduce((a,[v]) => a+v, 0)), W = wide() ? (contentW()-56)/2 : contentW(), H = wide() ? 270 : 190, L = 34, B = 24, T = 20, ph = H-B-T, max = Math.max(1, ...sums);
   const step = [100,500,1000,2000,5000,10000,20000,50000,100000].find(v => max/v <= 4) || 2e5, top = Math.ceil(max/step)*step, y = v => T+ph-v/top*ph, st = (W-L)/cols.length, bw = Math.min(wide()?30:24, st-6); let s = '';
   for (let v = 0; v <= top; v += step) s += `<line class="gl" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v/1000}${v?'к':''}</text>`;
   cols.forEach((c,m) => { const x = L+st*m+(st-bw)/2, live = c.segs.filter(([v]) => v>0); let acc = 0;
@@ -1407,7 +1410,8 @@ const ACT = {
   today() { cur = parts(now); render(); },
   step(v) { stepMonth(+v); }, stepY(v) { stepYear(+v); },
   openMonth(v) { cur.m = +v; ACT.view('month'); },
-  openYear(v) { cur.y = +v; statMode = 'months'; statSel = null; render(); scrollTo(0,0); },
+  moneyMode(v) { moneyMode = v; statSel = null; render(); },
+  openYear(v) { cur.y = +v; if (ui.view==='money') moneyMode = 'months'; else statMode = 'months'; statSel = null; render(); scrollTo(0,0); },
   brush() { sel = null; brush = brush === null ? 'N' : null; brushLog = []; $('#toast').classList.remove('on'); render(); },
   brushSet(v) { brush = v; render(); }, brushUndo() { brushLog.pop()?.(); render(); },
   pmode(v) { pmode = v || ''; renderPanel(); if (pmode==='note') { const i = $('#note'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } },
@@ -1497,7 +1501,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => { if (e.target.dataset.pay) payTotals(); if (e.target.id === 'mycolor') applyColors({...myColors(), [colorKey]:e.target.value}); });   // видно сразу, пока выбираете
 document.addEventListener('keydown', e => {
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input,dialog') && !e.altKey && !e.ctrlKey && !e.metaKey) {
-    const v = e.key === 'ArrowLeft' ? -1 : 1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months')) stepYear(v); } if (e.key === 'Escape' && sel) ACT.closeSel(); if (e.key === 'Escape' && brush !== null) ACT.brush(); if (e.key === 'Enter' && e.target.dataset?.name) e.target.blur(); if (e.key === 'Enter' && e.target.id === 'note') ACT.saveNote(); });
+    const v = e.key === 'ArrowLeft' ? -1 : 1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months') || (ui.view==='money' && moneyMode==='months')) stepYear(v); } if (e.key === 'Escape' && sel) ACT.closeSel(); if (e.key === 'Escape' && brush !== null) ACT.brush(); if (e.key === 'Enter' && e.target.dataset?.name) e.target.blur(); if (e.key === 'Enter' && e.target.id === 'note') ACT.saveNote(); });
 $('#view').addEventListener('pointerdown', e => { const c = brush !== null && !e.button && e.isPrimary && e.target.closest('.cell'); if (!c) return; stroke = new Set(); strokeAdd(c); if (c.hasPointerCapture?.(e.pointerId)) c.releasePointerCapture(e.pointerId); });
 document.addEventListener('pointermove', e => { if (!stroke) return; const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell'); if (c) strokeAdd(c); });
 const endStroke = () => { if (!stroke) return; const d = [...stroke]; stroke = null; strokeAt = Date.now(); paint(d); };
@@ -1508,7 +1512,7 @@ $('#view').addEventListener('touchend', e => {
   if (brush !== null) return;
   const dx = e.changedTouches[0].clientX-tx, dy = e.changedTouches[0].clientY-ty;
   if (!(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.6)) return;
-  const v = dx < 0 ? 1 : -1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months')) stepYear(v);
+  const v = dx < 0 ? 1 : -1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months') || (ui.view==='money' && moneyMode==='months')) stepYear(v);
 }, {passive:true});
 
 /* =====================================================================
