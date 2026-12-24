@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="midnight">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>График смен</title>
 <meta name="description" content="Календарь рабочих смен с автозаполнением и статистикой">
 <meta name="theme-color" content="#101b3b">
@@ -46,7 +46,9 @@ h1,h2,p{margin:0}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #view{max-width:540px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) var(--pad) calc(var(--nav) + var(--sb) + 28px)}
-body.editing #view{padding-bottom:300px}
+body.editing #view{padding-bottom:360px}
+body.brushing #view{padding-bottom:220px}
+body.brushing #grid{touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
 
 /* ---------- Нижняя навигация ---------- */
 #nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--surf);border-top:1px solid var(--line);padding-bottom:var(--sb)}
@@ -151,6 +153,37 @@ body.editing #view{padding-bottom:300px}
 .types button[aria-pressed=true]{outline:2.5px solid var(--ink);outline-offset:2px}
 #panel p{color:var(--ink2);font-size:15px;min-height:44px;display:flex;align-items:center}
 
+/* отметки в клетке: точка = правка вручную, стрелки = подмена, уголок = заметка */
+.cell{overflow:hidden}
+.cell .mk{position:absolute;bottom:5px;left:4px;width:11px;height:11px;stroke-width:3}
+.cell.swp::after{display:none}
+.cell.nt::before{content:"";position:absolute;right:0;bottom:0;border:5.5px solid;border-color:transparent currentColor currentColor transparent}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px}
+.tools .btn{padding:0 6px;font-size:14.5px;gap:6px;background:var(--surf)}
+.tools .ic{width:19px;height:19px}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:7px;margin-bottom:8px}
+.acts .btn{padding:0 8px;font-size:15px}
+#panel .six{grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:4px}
+#panel .six button{font-size:min(13px,3.3vw)}
+.types .E{border:1.5px solid var(--line);color:var(--ink)}
+.brushbar{display:flex;align-items:center;gap:4px}
+.brushbar .btn{width:auto;min-height:44px}
+.link{font-weight:650;text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:0 6px}
+.swline{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;margin-bottom:6px}
+.pick{display:grid;gap:7px;margin:6px 0 10px;max-height:44vh;overflow:auto}
+.pick button{background:var(--surf2);border-radius:12px;padding:9px 14px;min-height:54px;text-align:left}
+.pick small{display:block;color:var(--ink2);font-size:14.5px}
+.pick button:disabled{background:none;box-shadow:inset 0 0 0 1.5px var(--line);cursor:default}
+.noteform{display:grid;grid-template-columns:1fr auto;gap:8px;margin:8px 0 10px}
+.noteform .btn{width:auto}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);min-height:46px}
+.log li:last-child{border:0}
+.log li>button:first-child,.log li>b{display:flex;align-items:center;flex:none;width:60px;min-height:44px;font:700 17px var(--cond)}
+.log span{flex:1;min-width:0;overflow-wrap:anywhere;padding:8px 0}
+.log .ic{width:18px;height:18px;color:var(--ink2)}
+.ro{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink2);font-size:14.5px;margin-bottom:8px}
+
 /* ---------- Окна снизу ---------- */
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:540px;max-height:92dvh;background:var(--surf);color:var(--ink);border-radius:20px 20px 0 0;overflow:auto;overscroll-behavior:contain}
 dialog[open]{animation:up .24s cubic-bezier(.2,.8,.2,1)}
@@ -190,7 +223,7 @@ input::placeholder{color:var(--ink2)}
 .prog div{height:10px;border-radius:5px;background:var(--surf);margin-top:9px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--ink);border-radius:5px}
 .leg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px}
-.leg button,.leg div{background:var(--surf);border-radius:10px;padding:8px 10px;text-align:left;font-size:14px;color:var(--ink2);display:grid;gap:1px;min-height:58px}
+.leg button,.leg div{min-width:0;background:var(--surf);border-radius:10px;padding:8px 10px;text-align:left;font-size:14px;color:var(--ink2);display:grid;gap:1px;min-height:58px}
 .leg button b,.leg div b{font:750 23px/1.1 var(--cond);color:var(--ink);display:flex;align-items:center;gap:7px}
 .leg button[aria-pressed=false]{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
 .leg button[aria-pressed=false] .dot:not(.o){background:none;box-shadow:inset 0 0 0 2px var(--c)}
@@ -202,6 +235,15 @@ input::placeholder{color:var(--ink2)}
 .chart .on{fill:var(--ink);font-weight:800}
 .chart .gl{stroke:var(--line);stroke-width:1}
 .chart g.col{cursor:pointer}
+.chart .ln{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.secrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 8px}
+.secrow h2.sec{margin:0}
+.secrow .seg{width:170px}.secrow .seg button{min-height:38px}
+.names{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.names button{background:var(--surf);border-radius:10px;min-height:44px;padding:0 12px;color:var(--ink2);font-size:15px}
+.names button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.names b{color:var(--ink);margin-left:5px}
+.recap{width:100%;border-radius:14px;display:block;max-height:62vh;object-fit:contain}
 h2.sec{font:750 23px var(--cond);margin:28px 0 8px}
 .tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{text-align:right;padding:0 2px;height:40px;border-bottom:1px solid var(--line)}
@@ -241,6 +283,106 @@ h2.sec{font:750 23px var(--cond);margin:28px 0 8px}
 #toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--nav) + var(--sb) + 12px);transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);min-height:48px;font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{font-weight:750;min-height:44px;padding:0 12px;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Компьютер: всё, что отличается от телефона ---------- */
+.team{border-spacing:3px;table-layout:fixed;width:calc(100% + 6px);margin:0 -3px}
+.team th{font:600 14px/1.15 var(--cond);color:var(--ink2);padding:2px 0}
+.team thead th small{display:block;font-size:12px;font-weight:500}
+.team thead .we{color:var(--ink)}
+.team thead .now-col span{text-decoration:underline;text-decoration-thickness:2.5px;text-underline-offset:2px;color:var(--ink)}
+.team thead .free{background:var(--ink);color:var(--bg);border-radius:6px}
+.team th:first-child{width:112px;text-align:left}
+.team tbody button{font:600 16px var(--text);width:100%;height:32px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team tbody button[aria-pressed=true]{color:var(--ink);font-weight:750}
+.team td{height:32px;border-radius:6px;padding:0}
+.team td .ic{width:16px;height:16px;margin:auto;stroke-width:2.2}
+.team td:not([class]),.team td[class=""]{box-shadow:inset 0 0 0 1px var(--line)}
+.cmp td.w{width:42%;padding-left:20px}
+.cmp .bars{display:flex;gap:2px;height:14px}
+.cmp .bars i{border-radius:3px;min-width:3px}
+.cmp tbody th button{font-weight:600}
+@media (hover:hover){
+  .ib:hover,.btn:not(.main):hover{background:var(--surf2)}
+  .cell:hover,.mini:hover,.types button:hover,.presets button:hover,.themes button:hover span{filter:brightness(1.12)}
+  .tbl tbody th button:hover,.team tbody button:hover{text-decoration:underline;text-underline-offset:4px}
+}
+@media (min-width:1000px){
+  html{scrollbar-gutter:stable}
+  body{padding-left:200px}
+  #view{max-width:1464px;padding:18px 32px 40px}
+  body.editing #view{padding-bottom:40px}
+  #nav{inset:0 auto 0 0;width:200px;border:0;border-right:1px solid var(--line);padding:20px 12px}
+  #nav div{display:flex;flex-direction:column;gap:4px;height:auto}
+  #nav button{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:12px;font-size:16px}
+  #nav button[aria-current=page]{background:var(--surf2)}
+  #nav button[aria-current=page]::before{display:none}
+  #nav button:hover{color:var(--ink)}
+  #nav .alert::after{top:12px;left:28px}
+  #panel{display:none}
+  #toast{bottom:28px;left:calc(50% + 100px)}
+  dialog{margin:auto;border-radius:20px}
+  .people{margin:0 0 6px;padding:0;overflow:visible;flex-wrap:wrap}
+  .people button:hover{color:var(--ink)}.people button[aria-pressed=true]:hover{color:var(--bg)}
+  .hero{display:grid;grid-template-columns:340px minmax(0,1fr);gap:40px;align-items:center;margin-bottom:8px}
+  .hero.solo{display:block}
+  .now .row{margin-bottom:0}
+  .bar .ib:last-child{margin-right:0}
+  .bar h2{font-size:30px}
+  .bar h2,.bar.y h2{flex:none;min-width:200px}
+
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start}
+  .grid{user-select:none}
+  .wd,.grid{gap:6px;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .wd{text-align:left;font-size:15px}.wd span{padding-left:12px}
+  .cell{height:clamp(54px,7.5vh,92px);grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-content:stretch;place-items:start;padding:9px 11px;font-size:24px;gap:0}
+  .work.solo .cell{height:clamp(60px,11vh,116px)}
+  .cell .ic{width:21px;height:21px;stroke-width:2}
+  .cell em{grid-column:1/-1;align-self:end;font:600 15px/1 var(--cond)}
+  .cell.man::after{top:auto;bottom:11px;right:12px;width:7px;height:7px}
+  .side{background:var(--surf);border-radius:16px;padding:14px 16px 16px;margin-top:29px}
+  .side header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+  .side header b{font:750 21px/1.15 var(--cond)}
+  .side header .ib{margin-right:-10px}
+  .side .types{grid-template-columns:1fr;gap:6px}
+  .side .types button{height:46px;display:flex;justify-content:flex-start;align-items:center;gap:12px;padding:0 14px;font-size:17px}
+  .side p{color:var(--ink2);font-size:15px}
+  .side .acts{grid-auto-flow:row}
+  .side .noteform{grid-template-columns:1fr}.side .noteform .btn{width:100%}
+  .side .noteform input{background:var(--bg)}
+  .tools{display:flex;margin:0 0 0 10px}
+  .tools .btn{width:auto;padding:0 14px;min-height:44px;font-size:15px}
+  .cell .mk{left:auto;bottom:10px;right:11px;width:14px;height:14px}
+  .cell.nt::before{border-width:7px}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}
+  .recapbtn{width:auto}
+  .tot{margin:0}
+  .tot div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .tot div:last-child{border:0}
+  .tot dt{flex:1;color:var(--ink2)}
+  .tot dd{margin:0;font:750 21px/1 var(--cond)}
+
+  .year{grid-template-columns:repeat(4,1fr);gap:22px 32px;margin-top:10px}
+  .mini{padding:0}.mini b{font-size:19px}
+  .mini i{gap:3px;font-style:normal}
+  .mini u{border-radius:5px;display:grid;place-items:center;font:600 14px/1 var(--cond);text-decoration:none;color:var(--ink2)}
+  .mini u.D{color:var(--onD)}.mini u.N{color:var(--onN)}.mini u.V{color:var(--onV)}.mini u.S{color:var(--onS)}
+
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:start}
+  .cols h2.sec:first-child{margin-top:16px}
+  .leg{grid-template-columns:repeat(6,1fr)}
+  .stats-seg{max-width:360px}
+  .setts{columns:2;column-gap:64px}
+  .setts section{break-inside:avoid}
+  .setts section:first-child h2{margin-top:8px}
+}
+@media (min-width:1000px) and (max-width:1299px){
+  .work{grid-template-columns:minmax(0,1fr) 250px;gap:24px}
+  .cell{padding:7px 8px;font-size:21px}.cell .ic{width:18px;height:18px}.cell em{display:none}
+  .cell.man::after{bottom:8px;right:9px}
+  .wd span{padding-left:8px}
+  .leg{grid-template-columns:repeat(3,1fr)}
+}
+@media (min-width:1300px){.year{grid-template-columns:repeat(6,1fr);gap:22px 28px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
@@ -261,7 +403,7 @@ try{var u=JSON.parse(localStorage.getItem('grafik.ui')||'{}');if(u.theme)documen
 /* =====================================================================
    1. СПРАВОЧНИКИ
    ===================================================================== */
-const VERSION = '1.0.0';
+const VERSION = '1.2.0';
 const TYPES = {
   D:{name:'День',       icon:'sun'},
   N:{name:'Ночь',       icon:'moon'},
@@ -297,6 +439,11 @@ const ICONS = {
   share:'M12 15V4M8 7.5L12 3.5l4 4M5 12v7.5h14V12',
   left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7', x:'M6 6l12 12M18 6L6 18',
   trash:'M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7',
+  brush:'M20 4c-5 1.5-9 5-11 9l2 2c4-2 7.5-6 9-11zM8.5 14.5c-2.5 0-3.5 1.5-3.5 3.5 0 1-.6 1.800-1.5 2 3.5 1 7.5 0 7.5-3.5',
+  swap:'M4 8.5h14M14.5 5l3.5 3.5-3.5 3.5M20 15.5H6M9.5 12L6 15.5 9.5 19',
+  note:'M5 4.5h14v10l-5 5H5zM14 19.5v-5h5M8.5 9h7M8.5 12.5h4',
+  undo:'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3',
+  star:'M12 4l2.400 5 5.5.7-4 3.800 1 5.5-4.900-2.700L7.100 19l1-5.5-4-3.800 5.5-.7z',
   cloud:'M7 18.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.3 3.9 3.9 0 0 1-.6 7.7z',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -328,14 +475,19 @@ const dShort = dn => { const p = parts(dn); return `${p.d} ${MON[p.m]}`; };
    people: { id: {name, c, t, del} }
    rules:  { id: {p, seq, a, from, to, c, t, del} }  правила автозаполнения
    days:   { 'id|ГГГГ-ММ-ДД': {s, t} }              ручные правки, s=null значит «по графику»
+   swaps:  { id: {d, a, b, sa, sb, k, c, t, del} }   подмена в день d: a получает смену sa, b получает sb
+           (null значит «как было»). k=1: a вышел вместо b, k=0: поменялись сменами
+   notes:  { 'id|ГГГГ-ММ-ДД': {x, t} }            заметки
+   cfg:    { share: {on, id, who, hide, t} }      ссылка для коллег
    У каждой записи есть t (время правки): при синхронизации побеждает более поздняя.
    ===================================================================== */
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('grafik.'+k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('grafik.'+k, JSON.stringify(v)); } catch {} },
 };
-function clean(raw) {               // принимает данные из файла или облака, пропускает только правильные
-  const out = {v:1, people:{}, rules:{}, days:{}}, r = raw && typeof raw === 'object' ? raw : {};
+const COLS = ['people','rules','days','swaps','notes','cfg'];
+function clean(raw, own = true) {               // принимает данные из файла или облака, пропускает только правильные
+  const out = {v:1, people:{}, rules:{}, days:{}, swaps:{}, notes:{}, cfg:{}}, r = raw && typeof raw === 'object' ? raw : {};
   const num = x => Number.isFinite(x) ? x : 0, okId = k => /^[\w-]{1,40}$/.test(k);
   for (const [k,p] of Object.entries(r.people||{})) if (okId(k) && p)
     out.people[k] = {name:String(p.name??'').slice(0,40), c:num(p.c), t:num(p.t), ...(p.del?{del:1}:{})};
@@ -343,13 +495,20 @@ function clean(raw) {               // принимает данные из фа
     out.rules[k] = {p:x.p, seq:x.seq, a:x.a, from:isKey(x.from)?x.from:null, to:isKey(x.to)?x.to:null, c:num(x.c), t:num(x.t), ...(x.del?{del:1}:{})};
   for (const [k,x] of Object.entries(r.days||{})) { const [p,d] = k.split('|');
     if (okId(p) && isKey(d) && x) out.days[k] = {s:TYPES[x.s]?x.s:null, t:num(x.t)}; }
-  if (!out.people.me) out.people.me = {name:'Я', c:0, t:0};
+  const sh = x => TYPES[x] ? x : null;
+  for (const [k,x] of Object.entries(r.swaps||{})) if (okId(k) && x && isKey(x.d) && okId(x.a) && okId(x.b))
+    out.swaps[k] = {d:x.d, a:x.a, b:x.b, sa:sh(x.sa), sb:sh(x.sb), k:x.k?1:0, c:num(x.c), t:num(x.t), ...(x.del?{del:1}:{})};
+  for (const [k,x] of Object.entries(r.notes||{})) { const [p,d] = k.split('|');
+    if (okId(p) && isKey(d) && x) out.notes[k] = {x:x.del?'':String(x.x??'').slice(0,200), t:num(x.t)}; }
+  const c = r.cfg?.share;
+  if (c) out.cfg.share = {on:c.on?1:0, id:okId(c.id)?c.id:'', who:(Array.isArray(c.who)?c.who:[]).filter(okId), hide:c.hide?1:0, t:num(c.t)};
+  if (own && !out.people.me) out.people.me = {name:'Я', c:0, t:0};
   return out;
 }
 const canon = o => JSON.stringify(o, (k,v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b]) => a<b?-1:1)) : v);
 function merge(a, b) {
   const out = {v:1};
-  for (const c of ['people','rules','days']) {
+  for (const c of COLS) {
     out[c] = {...a[c]};
     for (const k in b[c]) {
       const x = out[c][k], y = b[c][k];
@@ -359,28 +518,35 @@ function merge(a, b) {
   return out;
 }
 
-let state = clean(store.get('data', null));
+/* Режим просмотра: страница открыта по ссылке коллеги, свои данные не трогаем */
+const saved = store.get('data', null), viewed = store.get('view', null);
+const VIEW = (location.hash.match(/^#s=([\w-]{6,64})$/) || [])[1] || (!saved && viewed?.id) || null;
+let state = VIEW ? clean(viewed?.id === VIEW ? viewed.data : null, false) : clean(saved);
 let ui = Object.assign({theme:'midnight', person:'me', view:'month', manual:{}, off:['O']}, store.get('ui', {}));
-let cloud = store.get('cloud', null);          // {token, id, at}
-const saveUi = () => { const {theme,person,manual,off} = ui; store.set('ui', {theme,person,manual,off}); };
+let cloud = VIEW ? null : store.get('cloud', null);          // {token, id, at}
+const saveUi = () => { let {theme,person,manual,off} = ui; if (VIEW) person = store.get('ui',{}).person || 'me'; store.set('ui', {theme,person,manual,off}); };
 
-let lastT = 0, ruleCache = {};
+let lastT = 0, ruleCache = {}, swapCache = null;
+const fresh = () => { ruleCache = {}; swapCache = null; };
 const stamp = () => lastT = Math.max(Date.now(), lastT + 1);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 
 /* Любое изменение проходит через change(): сохраняет, рисует, даёт «Отменить», ставит синхронизацию */
 function change(msg, fn, quiet) {
+  if (VIEW) return;
   const log = [];
   fn((coll, key, val) => { log.push([coll, key, state[coll][key]]); state[coll][key] = {...val, t:stamp()}; });
   if (!log.length) return;
   persist(); render();
-  if (!quiet) toast(msg, () => {
+  const undo = () => {
     for (const [c,k,old] of log.reverse())
-      state[c][k] = old ? {...old, t:stamp()} : c === 'days' ? {s:null, t:stamp()} : {...state[c][k], del:1, t:stamp()};
-    persist(); render(); toast('Отменено');
-  });
+      state[c][k] = old ? {...old, t:stamp()} : c === 'days' ? {s:null, t:stamp()} : c === 'notes' ? {x:'', t:stamp()} : {...state[c][k], del:1, t:stamp()};
+    persist(); render(); if (!quiet) toast('Отменено');
+  };
+  if (!quiet) toast(msg, undo);
+  return undo;
 }
-function persist() { ruleCache = {}; store.set('data', state); queueSync(); }
+function persist() { fresh(); if (VIEW) return; store.set('data', state); queueSync(); }
 
 const people = () => Object.entries(state.people).filter(([,p]) => !p.del).map(([id,p]) => ({id,...p})).sort((a,b) => a.c-b.c || (a.id<b.id?-1:1));
 const nameOf = id => state.people[id]?.name || 'Без имени';
@@ -396,7 +562,18 @@ function planned(pid, dn) {        // только по графику, без �
   return null;
 }
 const manual = (pid, dn) => state.days[pid+'|'+keyOf(dn)]?.s || null;
-const shiftAt = (pid, dn) => manual(pid, dn) || planned(pid, dn);
+function swapped(pid, dn) {        // смена, которая досталась в подмене
+  if (!swapCache) { swapCache = {};
+    for (const x of Object.values(state.swaps).filter(x => !x.del).sort((p,q) => p.c-q.c)) {
+      if (x.sa) swapCache[x.a+'|'+x.d] = x.sa;
+      if (x.sb) swapCache[x.b+'|'+x.d] = x.sb;
+    } }
+  return swapCache[pid+'|'+keyOf(dn)] || null;
+}
+const base = (pid, dn) => swapped(pid, dn) || planned(pid, dn);
+const shiftAt = (pid, dn) => manual(pid, dn) || base(pid, dn);   // правка, потом подмена, потом график
+const noteAt = (pid, dn) => state.notes[pid+'|'+keyOf(dn)]?.x || '';
+const isWork = s => s === 'D' || s === 'N';
 const isEmpty = pid => !rulesOf(pid).some(r => r.seq) && !Object.entries(state.days).some(([k,d]) => d.s && k.startsWith(pid+'|'));
 
 /* ---- Подсчёт. Отсюда же потом возьмёт данные расчёт зарплаты ---- */
@@ -415,14 +592,20 @@ const countYear = (pid,y) => count(pid, dnOf(y,0,1), dnOf(y+1,0,1)-1);
 let now = today();
 let cur = parts(now), sel = null, slide = 0, pulseDrawn = false;
 let statMode = 'months', statSel = null;
+let brush = null, brushLog = [], pmode = '', metric = 'shifts', wdSel = null;
 const pidOne = () => state.people[ui.person] && !state.people[ui.person].del ? ui.person : people()[0].id;
 const together = () => ui.person === '*' && people().length > 1;
 
 function render() {
+  if (VIEW && !people().length) {
+    $('#nav div').innerHTML = '';
+    $('#view').innerHTML = `<div class="now"><h1>${view.err ? 'График не открылся' : 'Открываю график'}</h1><p>${view.err || 'Загружаю смены коллеги.'}</p>${view.err ? '<div class="row"><button class="btn" data-act="pull">Повторить</button><button class="btn quiet" data-act="leave">Создать свой график</button></div>' : ''}</div>`;
+    return;
+  }
   const act = document.activeElement?.dataset?.k;
   $('#nav div').innerHTML = [['month','cal','Месяц'],['year','year','Год'],['stats','stats','Статистика'],['settings','set','Настройки']]
     .map(([v,i,t]) => `<button data-act="view" data-v="${v}" data-k="n${v}" class="${v==='settings'&&sync.err?'alert':''}" ${ui.view===v?'aria-current="page"':''}>${ic(i)}${t}</button>`).join('');
-  $('#view').innerHTML = {month:vMonth, year:vYear, stats:vStats, settings:vSettings}[ui.view]();
+  $('#view').innerHTML = (VIEW ? `<div class="ro"><span>${view.err || 'Только просмотр' + (view.at ? ', обновлено ' + new Date(view.at).toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}) : '')}</span></div>` : '') + {month:vMonth, year:vYear, stats:vStats, settings:vSettings}[ui.view]();
   renderPanel();
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
   if (act) document.querySelector(`[data-k="${CSS.escape(act)}"]`)?.focus({preventScroll:true});
@@ -432,6 +615,10 @@ const chips = all => { const ps = people(); if (ps.length < 2) return '';
   const on = all && together() ? '*' : pidOne();
   return `<div class="people">${ps.map(p => `<button data-act="person" data-v="${p.id}" data-k="p${p.id}" aria-pressed="${on===p.id}">${esc(nameOf(p.id))}</button>`).join('')}${all?`<button data-act="person" data-v="*" data-k="p*" aria-pressed="${on==='*'}">Вместе</button>`:''}</div>`; };
 const dotOf = k => k === 'O' ? '<i class="dot o"></i>' : `<i class="dot" style="--c:var(--${k})"></i>`;
+
+/* ---- Широкий экран: боковое меню, содержимое до 1400 px ---- */
+const wideQ = matchMedia('(min-width:1000px)'), wide = () => wideQ.matches;
+const contentW = () => Math.max(280, wide() ? Math.min(document.documentElement.clientWidth-264, 1400) : Math.min(innerWidth,540)-32);   // при загрузке в фоне ширина бывает 0
 
 /* ---- Сегодня ---- */
 function nowText(pid) {
@@ -448,19 +635,19 @@ function nowText(pid) {
   return `Следующая смена: ${TYPES[shiftAt(pid,w)].name.toLowerCase()}, ${when}`;
 }
 function pulse(pid) {              // день выше горизонта, ночь ниже, отдых на линии
-  const W = Math.min(innerWidth, 540) - 32, n = 15, x0 = 9, st = (W-18)/(n-1), mid = 38, amp = 25, pts = [];
+  const big = wide(), W = big ? contentW()-380 : contentW(), n = big ? Math.floor(W/30) : 15, x0 = big ? 14 : 9, st = (W-2*x0)/(n-1), mid = 38, amp = 25, pts = [];
   for (let i = 0; i < n; i++) { const dn = now-2+i, s = shiftAt(pid, dn); pts.push({x:x0+i*st, y:s==='D'?mid-amp:s==='N'?mid+amp:mid, s, dn}); }
   let d = `M${pts[0].x} ${pts[0].y}`;
   for (let i = 1; i < n; i++) { const a = pts[i-1], b = pts[i], h = (a.x+b.x)/2; d += `C${h} ${a.y} ${h} ${b.y} ${b.x} ${b.y}`; }
   const first = !pulseDrawn; pulseDrawn = true;
   const label = pts.slice(2).map(p => `${parts(p.dn).d}: ${p.s?TYPES[p.s].name.toLowerCase():'пусто'}`).join(', ');
-  return `<svg class="pulse ${first?'draw':''}" viewBox="0 0 ${W} 98" role="img" aria-label="Ближайшие две недели. ${label}">
+  return `<svg class="pulse ${first?'draw':''}" viewBox="0 0 ${W} 98" role="img" aria-label="Ближайшие ${nDays(n-2)}. ${label}">
     <line class="hz" x1="0" x2="${W}" y1="${mid}" y2="${mid}"/><path class="wv" pathLength="1" d="${d}"/>
     ${pts.map((p,i) => { const c = i===2, r = p.s && p.s!=='O' ? 6.5 : 3.5;
-      return `${c?`<circle cx="${p.x}" cy="${p.y}" r="${r+4.5}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`:''}<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${p.s&&p.s!=='O'?`var(--${p.s})`:'var(--ink2)'}"/><text x="${p.x}" y="93" class="${c?'cur':''}">${parts(p.dn).d}</text>`; }).join('')}</svg>`;
+      return `${c?`<circle cx="${p.x}" cy="${p.y}" r="${r+4.5}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>`:''}<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${p.s&&p.s!=='O'?`var(--${p.s})`:'var(--ink2)'}"/><text x="${p.x}" y="93" class="${c?'cur':''}">${big && !c && parts(p.dn).d===1 ? dShort(p.dn) : parts(p.dn).d}</text>`; }).join('')}</svg>`;
 }
 function hero(pid) {
-  if (isEmpty(pid)) return ui.manual[pid]
+  if (isEmpty(pid)) return VIEW ? '<div class="now"><h1>График пуст</h1></div>' : ui.manual[pid]
     ? `<div class="now"><h1>График пуст</h1><p>Коснитесь дня, чтобы поставить смену.</p></div>`
     : `<div class="now"><h1>Коснитесь дневной смены</h1><p>Любой, когда вы работаете в день. Остальной календарь заполнится сам: день, ночь, два выходных.</p><div class="row"><button class="btn" data-act="fill">Другой график</button><button class="btn quiet" data-act="byhand">Заполню вручную</button></div></div>`;
   const s = shiftAt(pid, now);
@@ -474,19 +661,41 @@ function monthBar(share) {
     ${here?'':`<button class="ib" data-act="today" data-k="td" aria-label="К сегодняшнему дню">${ic('cal')}</button>`}
     <button class="ib" data-act="step" data-v="-1" data-k="prev" aria-label="Предыдущий месяц">${ic('left')}</button>
     <button class="ib" data-act="step" data-v="1" data-k="next" aria-label="Следующий месяц">${ic('right')}</button>
-    ${share?`<button class="ib" data-act="shareMonth" data-k="shm" aria-label="Поделиться месяцем">${ic('share')}</button><button class="ib" data-act="fill" data-k="fill" aria-label="Автозаполнение">${ic('fill')}</button>`:''}</div>`;
+    ${share && wide() ? tools() : ''}</div>`;
+}
+const tools = () => `<div class="tools" ${VIEW?'style="grid-template-columns:1fr"':''}>${VIEW?'':`<button class="btn" data-act="brush" data-k="brush" aria-pressed="${brush!==null}">${ic('brush')}Кисть</button><button class="btn" data-act="fill" data-k="fill">${ic('fill')}Заполнить</button>`}<button class="btn" data-act="shareMonth" data-k="shm">${ic('share')}Картинка</button></div>`;
+function monthLog(pid) {           // подмены и заметки месяца списком
+  const a = dnOf(cur.y,cur.m,1), out = [];
+  for (let i = 0; i < mlen(cur.y,cur.m); i++) { swapsOn(pid,a+i).forEach(x => out.push([a+i, swapText(x)])); const t = noteAt(pid,a+i); if (t) out.push([a+i, t]); }
+  return out.length ? `<h2 class="sec">Подмены и заметки</h2><ul class="log">${out.map(([d,t]) => `<li><button data-act="day" data-v="${d}">${dShort(d)}</button><span>${esc(t)}</span></li>`).join('')}</ul>` : '';
 }
 function vMonth() {
   if (together()) return vTogether();
-  const pid = pidOne(), a = dnOf(cur.y,cur.m,1), n = mlen(cur.y,cur.m), pad = parts(a).w, c = countMonth(pid,cur.y,cur.m);
+  const pid = pidOne(), a = dnOf(cur.y,cur.m,1), n = mlen(cur.y,cur.m), pad = parts(a).w, c = countMonth(pid,cur.y,cur.m), big = wide();
   let g = '';
   for (let i = 0; i < n; i++) {
-    const dn = a+i, m = manual(pid,dn), s = shiftAt(pid,dn), on = sel && dn>=sel.a && dn<=sel.b;
-    g += `<button class="cell ${s||''} ${dn===now?'today':''} ${m?'man':''} ${on?'sel':''}" ${i?'':`style="grid-column:${pad+1}"`} data-act="day" data-v="${dn}" data-k="d${dn}" ${sel?`aria-pressed="${!!on}"`:''} aria-label="${dLong(dn)}, ${WDAYS[parts(dn).w]}: ${s?TYPES[s].name.toLowerCase():'пусто'}${m?', изменено вручную':''}${dn===now?', сегодня':''}">${i+1}${s && s!=='O' ? ic(TYPES[s].icon) : ''}</button>`;
+    const dn = a+i, m = manual(pid,dn), s = shiftAt(pid,dn), on = sel && dn>=sel.a && dn<=sel.b, w = !m && swapped(pid,dn), nt = noteAt(pid,dn);
+    g += `<button class="cell ${s||''} ${dn===now?'today':''} ${m&&!VIEW?'man':''} ${w?'swp':''} ${nt?'nt':''} ${on?'sel':''}" ${i?'':`style="grid-column:${pad+1}"`} data-act="day" data-v="${dn}" data-k="d${dn}" ${sel?`aria-pressed="${!!on}"`:''} aria-label="${dLong(dn)}, ${WDAYS[parts(dn).w]}: ${s?TYPES[s].name.toLowerCase():'пусто'}${m&&!VIEW?', изменено вручную':''}${w?', подмена':''}${nt?', заметка: '+esc(nt):''}${dn===now?', сегодня':''}">${i+1}${s && s!=='O' ? ic(TYPES[s].icon) : ''}${big && s && s!=='O' ? `<em aria-hidden="true">${TYPES[s].name}</em>` : ''}${w ? ic('swap').replace('"ic"','"ic mk"') : ''}</button>`;
+  }
+  if (big) {
+    const many = people().length > 1;
+    return `${chips(true)}<div class="hero ${isEmpty(pid)?'solo':''}">${hero(pid)}</div>${monthBar(true)}
+      <div class="work ${many?'':'solo'}"><div><div class="wd" aria-hidden="true">${WD.map(x=>`<span>${x}</span>`).join('')}</div><div class="grid ${slide?'go'+slide:''}" id="grid">${g}</div></div><aside class="side" id="side" aria-label="Изменить смену"></aside></div>
+      ${many ? `<h2 class="sec">Все вместе</h2>${team(cur.y,cur.m)}` : ''}${monthLog(pid)}`;
   }
   return `${chips(true)}${hero(pid)}${monthBar(true)}<div class="wd" aria-hidden="true">${WD.map(x=>`<span>${x}</span>`).join('')}</div>
     <div class="grid ${slide?'go'+slide:''}" id="grid">${g}</div>
-    <div class="sum"><span><b>${nShifts(c.shifts)}</b></span>${KEYS.filter(k => c[k]).map(k => `<span>${dotOf(k)}${TYPES[k].name} <b>${c[k]}</b></span>`).join('')}</div>`;
+    <div class="sum"><span><b>${nShifts(c.shifts)}</b></span>${KEYS.filter(k => c[k]).map(k => `<span>${dotOf(k)}${TYPES[k].name} <b>${c[k]}</b></span>`).join('')}</div>
+    ${tools()}${monthLog(pid)}`;
+}
+
+/* ---- Лента на широком экране: люди в строках, дни в столбцах ---- */
+function team(y, m) {
+  const ps = people(), a = dnOf(y,m,1), n = mlen(y,m), ds = Array.from({length:n}, (_,i) => a+i);
+  const free = ds.filter(d => ps.every(p => 'OV'.includes(shiftAt(p.id,d) || '-')));
+  return `<table class="team"><thead><tr><th><span class="vh">Имя</span></th>${ds.map((d,i) => `<th scope="col" class="${free.includes(d)?'free':''} ${d===now?'now-col':''} ${parts(d).w>4?'we':''}"><span>${i+1}</span><small>${WD[parts(d).w].toLowerCase()}</small></th>`).join('')}</tr></thead>
+    <tbody>${ps.map(p => `<tr><th scope="row"><button data-act="person" data-v="${p.id}" aria-pressed="${!together()&&p.id===pidOne()}" title="Открыть календарь">${esc(nameOf(p.id))}</button></th>${ds.map(d => { const s = shiftAt(p.id,d); return `<td class="${s||''}" title="${dLong(d)}: ${s?TYPES[s].name.toLowerCase():'пусто'}">${s && s!=='O' ? ic(TYPES[s].icon) : ''}<span class="vh">${s?TYPES[s].name:''}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table>
+    <p class="hint" style="margin-top:8px">${free.length ? `Светлые числа: отдыхают все, ${nDays(free.length)}.` : 'В этом месяце общих выходных нет.'}</p>`;
 }
 
 /* ---- Вместе: люди в столбцах, общие выходные обведены ---- */
@@ -494,24 +703,31 @@ function vTogether() {
   const ps = people(), a = dnOf(cur.y,cur.m,1), n = mlen(cur.y,cur.m); let free = 0, next = null, rows = '';
   const rest = s => s==='O' || s==='V', all = dn => ps.every(p => rest(shiftAt(p.id,dn)));
   for (let i = 0; i < 120 && next===null; i++) if (all(now+i)) next = now+i;
+  const title = next===null ? 'Общих выходных нет' : next===now ? 'Сегодня отдыхаете все' : 'Вместе свободны ' + dLong(next);
+  if (wide()) return `${chips(true)}<div class="now" style="margin-bottom:14px"><h1>${title}</h1></div>${monthBar(false)}${team(cur.y,cur.m)}${[1,2].map(k => { const q = parts(dnOf(cur.y,cur.m+k,1)); return `<h2 class="sec">${MONTHS[q.m]} ${q.y}</h2>${team(q.y,q.m)}`; }).join('')}`;
   for (let i = 0; i < n; i++) { const dn = a+i, f = all(dn); if (f) free++;
     rows += `<tr class="${f?'free':''} ${dn===now?'now-row':''}"><th scope="row">${i+1} ${WD[parts(dn).w].toLowerCase()}</th>${ps.map(p => { const s = shiftAt(p.id,dn); return `<td class="${s||''}">${s ? (s==='O' ? (ps.length<4?'вых.':ic('home')) : ic(TYPES[s].icon)) + `<span class="vh">${TYPES[s].name}</span>` : ''}</td>`; }).join('')}</tr>`; }
-  return `${chips(true)}<div class="now" style="margin-bottom:14px"><h1>${next===null ? 'Общих выходных нет' : next===now ? 'Сегодня отдыхаете все' : 'Вместе свободны ' + dLong(next)}</h1><p>За месяц совпадает: ${nDays(free)}</p></div>${monthBar(false)}
+  return `${chips(true)}<div class="now" style="margin-bottom:14px"><h1>${title}</h1><p>За месяц совпадает: ${nDays(free)}</p></div>${monthBar(false)}
     <table class="tog ${slide?'go'+slide:''}"><thead><tr><th><span class="vh">Дата</span></th>${ps.map(p=>`<th scope="col">${esc(nameOf(p.id))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 /* ---- Год ---- */
 const yearBar = share => `<div class="bar"><h2 aria-live="polite">${cur.y}</h2><button class="ib" data-act="stepY" data-v="-1" data-k="prev" aria-label="Предыдущий год">${ic('left')}</button><button class="ib" data-act="stepY" data-v="1" data-k="next" aria-label="Следующий год">${ic('right')}</button>${share?`<button class="ib" data-act="shareYear" data-k="shy" aria-label="Поделиться годом">${ic('share')}</button>`:''}</div>`;
 function vYear() {
-  const pid = pidOne(), t = parts(now), c = countYear(pid,cur.y); let h = '';
+  const pid = pidOne(), t = parts(now), c = countYear(pid,cur.y), big = wide(); let h = '';
   for (let m = 0; m < 12; m++) {
     const a = dnOf(cur.y,m,1); let g = '<u class="x"></u>'.repeat(parts(a).w);
-    for (let i = 0; i < mlen(cur.y,m); i++) g += `<u class="${shiftAt(pid,a+i)||''} ${a+i===now?'today':''}"></u>`;
+    for (let i = 0; i < mlen(cur.y,m); i++) g += `<u class="${shiftAt(pid,a+i)||''} ${a+i===now?'today':''}">${big?i+1:''}</u>`;
     const k = countMonth(pid,cur.y,m);
     h += `<button class="mini ${cur.y===t.y&&m===t.m?'cur':''}" data-act="openMonth" data-v="${m}" data-k="m${m}" aria-label="${MONTHS[m]}: ${nShifts(k.shifts)}"><b>${MONTHS[m]}</b><i>${g}</i></button>`;
   }
   return `${chips(false)}${yearBar(true)}<div class="year ${slide?'go'+slide:''}">${h}</div>
-    <div class="sum" style="margin-top:20px">${KEYS.filter(k => c[k]).map(k => `<span>${dotOf(k)}${TYPES[k].name} <b>${c[k]}</b></span>`).join('')}</div>`;
+    <div class="sum" style="margin-top:20px">${KEYS.filter(k => c[k]).map(k => `<span>${dotOf(k)}${TYPES[k].name} <b>${c[k]}</b></span>`).join('')}</div>${big && people().length>1 ? compare(cur.y) : ''}`;
+}
+function compare(y) {              // все люди за год, только на широком экране
+  const rows = people().map(p => ({id:p.id, c:countYear(p.id,y)})), ks = ['D','N','V','S'], max = Math.max(1, ...rows.map(r => ks.reduce((a,k) => a+r.c[k], 0)));
+  return `<h2 class="sec">Сравнение за ${y} год</h2><table class="tbl cmp"><thead><tr><th><span class="vh">Имя</span></th><th></th>${['День','Ночь','Выходной','Отпуск','Больничный','Смен'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr class="${r.id===pidOne()?'on':''}"><th scope="row"><button data-act="person" data-v="${r.id}">${esc(nameOf(r.id))}</button></th><td class="w"><div class="bars" aria-hidden="true">${ks.filter(k=>r.c[k]).map(k=>`<i style="width:${r.c[k]/max*100}%;background:var(--${k})"></i>`).join('')}</div></td>${[...KEYS,'shifts'].map(k=>`<td class="${r.c[k]?'':'z'}">${r.c[k]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 
 /* ---- Статистика ---- */
@@ -525,7 +741,7 @@ function yearsSpan(pid) {
 function vStats() {
   const pid = pidOne(), t = parts(now), byM = statMode === 'months';
   const head = `${chips(false)}${byM ? yearBar(true) : '<div class="bar"><h2>Все годы</h2></div>'}
-    <div class="seg"><button data-act="statMode" data-v="months" data-k="sm" aria-pressed="${byM}">По месяцам</button><button data-act="statMode" data-v="years" data-k="sy" aria-pressed="${!byM}">По годам</button></div>`;
+    <div class="seg stats-seg"><button data-act="statMode" data-v="months" data-k="sm" aria-pressed="${byM}">По месяцам</button><button data-act="statMode" data-v="years" data-k="sy" aria-pressed="${!byM}">По годам</button></div>`;
   if (isEmpty(pid)) return head + `<div class="now" style="margin-top:28px"><h1>Считать пока нечего</h1><p>Заполните график, и здесь появятся смены по месяцам и годам.</p><button class="btn main" data-act="fill">Заполнить график</button></div>`;
   const rows = byM
     ? MONTHS.map((l,m) => ({id:m, label:l, ax:MON[m], c:countMonth(pid,cur.y,m), late:dnOf(cur.y,m,1)>now, now:cur.y===t.y&&m===t.m}))
@@ -537,21 +753,24 @@ function vStats() {
     const a = dnOf(cur.y,0,1), done = now <= a ? 0 : count(pid, a, Math.min(now-1, dnOf(cur.y+1,0,1)-1)).shifts;
     prog = `<div class="prog"><p>${done===tot.shifts && done ? `Отработано: ${nShifts(done)}` : done ? `Отработано ${done} из ${plural(tot.shifts,'смены','смен','смен')}` : `Впереди ${nShifts(tot.shifts)}`}</p><div><i style="width:${tot.shifts?done/tot.shifts*100:0}%"></i></div></div>`;
   }
-  return `${head}${prog || '<div style="height:16px"></div>'}
+  const extra = byM ? extras(pid, rows, pick) : ['',''];
+  const a1 = wide() ? '<div class="cols"><div>' : '', a2 = wide() ? '</div><div>' : '', a3 = wide() ? '</div></div>' : '', ft = byM ? facts(pid, cur.y, rows) : '';
+  return `${head}${a1}${prog ? prog + `<button class="btn recapbtn" data-act="recap" data-k="recap" style="margin-bottom:16px">${ic('star')}Итоги года картинкой</button>` : '<div style="height:16px"></div>'}
     <div class="leg">${KEYS.map(k => `<button data-act="series" data-v="${k}" data-k="s${k}" aria-pressed="${!ui.off.includes(k)}" title="Показать или скрыть на графике"><b>${dotOf(k)}${tot[k]}</b>${TYPES[k].name}</button>`).join('')}<div><b>${tot.shifts}</b>Всего смен</div></div>
     <p class="read"><b>${pick.label}:</b> ${nShifts(pick.c.shifts)}${KEYS.filter(k=>pick.c[k]).map(k=>`, ${TYPES[k].name.toLowerCase()} ${pick.c[k]}`).join('')}</p>
     ${chart(rows, pick.id)}
-    <h2 class="sec">${byM?'По месяцам':'По годам'}</h2>
+    ${wide()?extra[0]:''}${a2}<h2 class="sec">${byM?'По месяцам':'По годам'}</h2>
     <table class="tbl"><thead><tr><th><span class="vh">Период</span></th>${['День','Ночь','Вых.','Отп.','Больн.','Смен'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r => `<tr class="${r.now?'on':''}"><th scope="row"><button data-act="${byM?'openMonth':'openYear'}" data-v="${r.id}" data-k="r${r.id}">${r.label}</button></th>${[...KEYS,'shifts'].map(k=>`<td class="${r.c[k]?'':'z'}">${r.c[k]}</td>`).join('')}</tr>`).join('')}</tbody>
     <tfoot><tr><th scope="row">Итого</th>${[...KEYS,'shifts'].map(k=>`<td>${tot[k]}</td>`).join('')}</tr></tfoot></table>
-    ${byM ? facts(pid, cur.y, rows) : ''}`;
+    ${wide()?'':extra[0]}${extra[1]}${ft}${a3}`;
 }
-function chart(rows, on) {
-  const ks = ['D','N','V','S','O'].filter(k => !ui.off.includes(k)), W = Math.min(innerWidth,540)-32, H = 200, L = 28, B = 24, T = 20;
+function chart(rows, on, o = {}) {
+  const act = o.act || 'bar', ks = o.ks || ['D','N','V','S','O'].filter(k => !ui.off.includes(k)), big = wide(), W = big ? (contentW()-56)/2 : contentW(), H = o.h || (big ? 270 : 200), L = 28, B = 24, T = 20;
+  const tip = big ? 'Наведите на столбец, чтобы увидеть числа.' : 'Коснитесь столбца, чтобы увидеть числа.';
   const max = Math.max(1, ...rows.map(r => ks.reduce((s,k) => s+r.c[k], 0)));
   const step = [5,10,20,50,100,200].find(s => max/s <= 4) || 200, top = Math.ceil(max/step)*step, ph = H-B-T, y = v => T+ph-v/top*ph;
-  const st = (W-L)/rows.length, bw = Math.min(24, st-6); let s = '';
+  const st = (W-L)/rows.length, bw = Math.min(big?30:24, st-6); let s = '';
   for (let v = 0; v <= top; v += step) s += `<line class="gl" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
   rows.forEach((r,i) => {
     const x = L+st*i+(st-bw)/2, live = ks.filter(k => r.c[k]); let acc = 0, b = '';
@@ -559,27 +778,75 @@ function chart(rows, on) {
       const y1 = y(acc), y0 = y(acc += r.c[k]) + (j < live.length-1 ? 2 : 0), hh = Math.max(1, y1-y0), rr = j===live.length-1 ? Math.min(4,hh) : 0;
       b += `<path fill="${k==='O'?'var(--surf2)':`var(--${k})`}" d="M${x} ${y1}V${y0+rr}q0 ${-rr} ${rr} ${-rr}H${x+bw-rr}q${rr} 0 ${rr} ${rr}V${y1}z"/>`;
     });
-    s += `<g class="col" data-act="bar" data-v="${r.id}"><rect x="${L+st*i}" y="0" width="${st}" height="${H}" fill="transparent"/><g opacity="${r.late && r.id!==on ? .5 : 1}">${b}</g><text class="${r.id===on?'on':''}" x="${x+bw/2}" y="${H-6}" text-anchor="middle">${r.ax}</text>${r.id===on&&acc?`<text class="on" x="${x+bw/2}" y="${y(acc)-6}" text-anchor="middle">${acc}</text>`:''}</g>`;
+    s += `<g class="col" data-act="${act}" data-v="${r.id}"><rect x="${L+st*i}" y="0" width="${st}" height="${H}" fill="transparent"/><g opacity="${r.late && r.id!==on ? .5 : 1}">${b}</g><text class="${r.id===on?'on':''}" x="${x+bw/2}" y="${H-6}" text-anchor="middle">${r.ax}</text>${r.id===on&&acc?`<text class="on" x="${x+bw/2}" y="${y(acc)-6}" text-anchor="middle">${acc}</text>`:''}</g>`;
   });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Столбцы по периодам, те же числа в таблице ниже">${s}</svg>${rows.some(r=>r.late)&&rows.some(r=>!r.late)?'<p class="hint">Бледные столбцы ещё впереди. Коснитесь столбца, чтобы увидеть числа.</p>':'<p class="hint">Коснитесь столбца, чтобы увидеть числа.</p>'}`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Столбцы по периодам, те же числа в таблице ниже">${s}</svg>${o.ks ? '' : rows.some(r=>r.late)&&rows.some(r=>!r.late)?`<p class="hint">Бледные столбцы ещё впереди. ${tip}</p>`:`<p class="hint">${tip}</p>`}`;
 }
-function facts(pid, y, rows) {
-  const a = dnOf(y,0,1), b = dnOf(y+1,0,1)-1; let we = 0, weAll = 0, lost = 0, run = 0, best = 0, end = 0;
+function yearFacts(pid, y) {
+  const a = dnOf(y,0,1), b = dnOf(y+1,0,1)-1, f = {we:0, weAll:0, lost:0, rest:0, restEnd:0, run:0, runEnd:0}; let r1 = 0, r2 = 0;
   for (let dn = a; dn <= b; dn++) {
-    const s = shiftAt(pid,dn), p = planned(pid,dn), w = parts(dn).w > 4, work = s==='D'||s==='N';
-    if (w) { weAll++; if (work) we++; }
-    if ((s==='V'||s==='S') && (p==='D'||p==='N')) lost++;
-    run = s==='O'||s==='V' ? run+1 : 0; if (run > best) { best = run; end = dn; }
+    const s = shiftAt(pid,dn), w = parts(dn).w > 4;
+    if (w) { f.weAll++; if (isWork(s)) f.we++; }
+    if ((s==='V'||s==='S') && isWork(planned(pid,dn))) f.lost++;
+    r1 = s==='O'||s==='V' ? r1+1 : 0; if (r1 > f.rest) { f.rest = r1; f.restEnd = dn; }
+    r2 = isWork(s) ? r2+1 : 0; if (r2 > f.run) { f.run = r2; f.runEnd = dn; }
   }
+  return f;
+}
+const span = (n, end) => n > 1 ? `${dShort(end-n+1)} – ${dShort(end)}` : dShort(end);
+function facts(pid, y, rows) {
+  const {we, weAll, lost, rest:best, restEnd:end, run, runEnd} = yearFacts(pid,y), b = dnOf(y+1,0,1)-1;
   const mx = Math.max(...rows.map(r=>r.c.shifts)), top = rows.filter(r=>r.c.shifts===mx), ny = shiftAt(pid,b);
   const f = [
     ['Новогодняя ночь', ny ? (ny==='N' ? 'На смене' : ny==='D' ? 'Дома после дневной' : TYPES[ny].name) : 'Пусто'],
     ['Рабочие субботы и воскресенья', `${we} из ${weAll}`],
     ['Самый плотный месяц', !mx ? 'Нет смен' : top.length===1 ? `${top[0].label}, ${nShifts(mx)}` : `${top.length>3 ? plural(top.length,'месяц','месяца','месяцев') : top.map(r=>MON[r.id]).join(', ')} по ${nShifts(mx).replace('смена','смене')}`],
-    ['Самый долгий отдых', best ? `${nDays(best)}${best>1?`, ${dShort(end-best+1)} – ${dShort(end)}`:''}` : 'Нет'],
+    ['Больше всего смен подряд', run ? `${nShifts(run)}, ${span(run,runEnd)}` : 'Нет смен'],
+    ['Самый долгий отдых', best ? `${nDays(best)}, ${span(best,end)}` : 'Нет'],
   ];
   if (lost) f.push(['Смены, пропущенные из-за отпуска и больничного', lost]);
   return `<h2 class="sec">Ещё о ${y} годе</h2><dl class="facts">${f.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+}
+
+/* ---- Дополнительные графики: доля ночей, дни недели, люди, подмены ---- */
+function lines(labels, series, on, o) {   // series: [{v:[...], hi, color}], null в v даёт разрыв
+  const W = wide() ? (contentW()-56)/2 : contentW(), H = 170, L = 34, B = 24, T = 20, ph = H-B-T, st = (W-L)/labels.length;
+  const X = i => L+st*i+st/2, Y = v => T+ph-(v-o.lo)/(o.hi-o.lo)*ph; let s = '';
+  for (let v = o.lo; v <= o.hi; v += o.step) s += `<line class="gl" x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}${o.unit||''}</text>`;
+  s += `<line x1="${X(on)}" x2="${X(on)}" y1="${T}" y2="${H-B}" stroke="var(--ink2)" stroke-width="1.5"/>`;
+  for (const q of [...series].sort((a,b) => !!a.hi-!!b.hi)) {
+    let d = '', pen = false; q.v.forEach((v,i) => { if (v===null) { pen = false; return; } d += `${pen?'L':'M'}${X(i)} ${Y(v)}`; pen = true; });
+    s += `<path class="ln" d="${d}" stroke="${q.color}" stroke-width="${q.hi?3:2}" opacity="${q.hi?1:.45}"/>`;
+    if (q.hi) q.v.forEach((v,i) => { if (v!==null) s += `<circle cx="${X(i)}" cy="${Y(v)}" r="${i===on?6:4}" fill="${q.color}" stroke="var(--bg)" stroke-width="2"/>`; });
+    if (q.hi && q.v[on]!==null) s += `<text class="on" x="${X(on)}" y="${Y(q.v[on])-11}" text-anchor="middle">${q.v[on]}${o.unit||''}</text>`;
+  }
+  labels.forEach((l,i) => { s += `<g class="col" data-act="bar" data-v="${i}"><rect x="${L+st*i}" y="0" width="${st}" height="${H}" fill="transparent"/><text class="${i===on?'on':''}" x="${X(i)}" y="${H-6}" text-anchor="middle">${l}</text></g>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">${s}</svg>`;
+}
+function extras(pid, rows, pick) {
+  const y = cur.y, on = pick.id, pct = rows.map(r => r.c.shifts ? Math.round(r.c.N/r.c.shifts*100) : null), sum = rows.reduce((a,r) => [a[0]+r.c.N, a[1]+r.c.shifts], [0,0]);
+  const night = `<h2 class="sec">Доля ночных смен</h2><p class="read"><b>${pick.label}:</b> ${pct[on]===null?'нет смен':`${pct[on]}%, ночей ${pick.c.N} из ${pick.c.shifts}`}. За год ${sum[1]?Math.round(sum[0]/sum[1]*100):0}%.</p>
+    ${lines(MON, [{v:pct, hi:1, color:'var(--N)'}], on, {lo:0, hi:100, step:25, unit:'%', label:'Доля ночных смен по месяцам: '+rows.map((r,i)=>`${r.label} ${pct[i]??0}%`).join(', ')})}`;
+  const wd = WD.map((l,i) => ({id:i, label:WDAYS[i], ax:l, c:{D:0,N:0,O:0,V:0,S:0,shifts:0}}));
+  for (let d = dnOf(y,0,1), z = dnOf(y+1,0,1); d < z; d++) { const s = shiftAt(pid,d), c = wd[parts(d).w].c; if (isWork(s)) { c[s]++; c.shifts++; } }
+  const w = wd[wdSel ?? wd.reduce((b,x) => x.c.shifts > wd[b].c.shifts ? x.id : b, 0)];
+  const week = `<h2 class="sec">Смены по дням недели</h2><p class="read"><b>${w.label[0].toUpperCase()+w.label.slice(1)}:</b> ${nShifts(w.c.shifts)} за год, день ${w.c.D}, ночь ${w.c.N}</p>${chart(wd, w.id, {ks:['D','N'], act:'wday', h:180})}`;
+  const ps = people(); let cmp = '', debt = '';
+  if (ps.length > 1) {
+    const val = c => metric==='N' ? c.N : c.shifts, all = ps.map(p => ({id:p.id, v:p.id===pid ? rows.map(r=>val(r.c)) : MONTHS.map((_,m)=>val(countMonth(p.id,y,m)))}));
+    const mn = Math.min(...all.flatMap(q=>q.v)), mx = Math.max(...all.flatMap(q=>q.v)), step = mx-mn > 12 ? 5 : 2, lo = Math.floor(mn/step)*step, hi = Math.max(lo+step*2, Math.ceil(mx/step)*step);
+    cmp = `<div class="secrow"><h2 class="sec">Люди по месяцам</h2><div class="seg">${[['shifts','Смены'],['N','Ночи']].map(([v,t])=>`<button data-act="metric" data-v="${v}" data-k="mt${v}" aria-pressed="${metric===v}">${t}</button>`).join('')}</div></div>
+      <p class="read"><b>${pick.label}.</b> Коснитесь имени, чтобы выделить линию.</p><div class="names">${all.map(q=>`<button data-act="person" data-v="${q.id}" data-k="ln${q.id}" aria-pressed="${q.id===pid}">${esc(nameOf(q.id))}<b>${q.v[on]}</b></button>`).join('')}</div>
+      ${lines(MON, all.map(q=>({v:q.v, hi:q.id===pid, color:q.id===pid?'var(--ink)':'var(--ink2)'})), on, {lo, hi, step, label:'Сравнение людей по месяцам, выделен '+esc(nameOf(pid))})}`;
+    const mine = Object.entries(state.swaps).filter(([,x]) => !x.del && (x.a===pid || x.b===pid)).sort((p,q) => p[1].d < q[1].d ? 1 : -1);
+    if (mine.length) {
+      const bal = ps.filter(p => p.id!==pid).map(p => { const g = mine.filter(([,x]) => x.k && x.a===pid && x.b===p.id).length, t = mine.filter(([,x]) => x.k && x.b===pid && x.a===p.id).length; return {p, g, t}; }).filter(q => q.g || q.t);
+      debt = `<h2 class="sec">Подмены</h2>${bal.length ? `<table class="tbl"><thead><tr><th><span class="vh">Имя</span></th><th scope="col">Отдано</th><th scope="col">Получено</th><th scope="col">Баланс</th></tr></thead><tbody>${bal.map(q=>`<tr><th scope="row">${esc(nameOf(q.p.id))}</th><td>${q.g}</td><td>${q.t}</td><td>${q.g===q.t?'в расчёте':(q.g>q.t?'+':'−')+Math.abs(q.g-q.t)}</td></tr>`).join('')}</tbody></table>
+        <p class="hint" style="margin:8px 0">Отдано: смены, отработанные вместо коллеги. Получено: смены, которые отработал коллега. Плюс значит, что смену должны вернуть. Счёт за всё время.</p>` : ''}
+        <ul class="log">${mine.slice(0,12).map(([id,x]) => `<li><b>${dShort(dnKey(x.d))}</b><span>${esc(swapText(x))}</span><button class="ib" data-act="unswap" data-v="${id}" aria-label="Отменить подмену ${dLong(dnKey(x.d))}">${ic('trash')}</button></li>`).join('')}</ul>`;
+    }
+  }
+  return [night+week, cmp+debt];
 }
 
 /* ---- Настройки ---- */
@@ -588,29 +855,40 @@ const installed = () => matchMedia('(display-mode: standalone)').matches || navi
 const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function vSettings() {
   const ps = people();
-  const inst = installed() ? '' : `<h2 class="sec">Установка</h2><div class="set">${installEvt
-    ? '<button class="btn main" data-act="install">Установить на телефон</button>'
-    : `<p class="hint">${isIos ? 'Откройте сайт в Safari, нажмите «Поделиться» и выберите «На экран „Домой“».' : 'Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран».'}</p>`}</div>`;
+  const themes = `<div class="themes">${Object.entries(THEMES).map(([k,n]) => `<button data-act="theme" data-v="${k}" data-k="t${k}" aria-pressed="${ui.theme===k}" style="--lit:var(--ink)"><span data-theme="${k}"><i class="D"></i><i class="N"></i><i class="O"></i><i class="O"></i></span>${n}</button>`).join('')}</div>`;
+  const inst = installed() ? '' : `<section><h2 class="sec">Установка</h2><div class="set">${installEvt
+    ? `<button class="btn main" data-act="install">${wide()?'Установить на компьютер':'Установить на телефон'}</button>`
+    : `<p class="hint">${isIos ? 'Откройте сайт в Safari, нажмите «Поделиться» и выберите «На экран „Домой“».' : 'Откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран».'}</p>`}</div></section>`;
+  if (VIEW) return `<div class="bar"><h2>Настройки</h2></div><div class="setts"><section><h2 class="sec" style="margin-top:8px">Тема</h2>${themes}</section>
+    <section><h2 class="sec">Чужой график</h2><div class="set"><p class="hint">Вы смотрите график по ссылке. Изменить его здесь нельзя.</p><button class="btn" data-act="leave">${saved?'Вернуться к своему графику':'Создать свой график'}</button></div></section>${inst}<section><p class="ver">Версия ${VERSION}</p></section></div>`;
   return `<div class="bar"><h2>Настройки</h2></div>
-  <h2 class="sec" style="margin-top:8px">Тема</h2>
-  <div class="themes">${Object.entries(THEMES).map(([k,n]) => `<button data-act="theme" data-v="${k}" data-k="t${k}" aria-pressed="${ui.theme===k}" style="--lit:var(--ink)"><span data-theme="${k}"><i class="D"></i><i class="N"></i><i class="O"></i><i class="O"></i></span>${n}</button>`).join('')}</div>
-  <h2 class="sec">График</h2>
+  <div class="setts"><section><h2 class="sec" style="margin-top:8px">Тема</h2>
+  ${themes}
+  </section><section><h2 class="sec">График</h2>
   <div class="set"><button class="btn" data-act="fill" data-k="sfill">${ic('fill')}Автозаполнение</button></div>
-  <h2 class="sec">Люди</h2>
+  </section><section><h2 class="sec">Люди</h2>
   <div class="list">${ps.map(p => `<div class="person"><input type="text" maxlength="40" value="${esc(p.name)}" data-name="${p.id}" data-k="i${p.id}" aria-label="Имя">${ps.length>1?`<button class="ib" data-act="delPerson" data-v="${p.id}" aria-label="Удалить: ${esc(nameOf(p.id))}">${ic('trash')}</button>`:''}</div>`).join('')}
   <button class="btn" data-act="addPerson" data-k="add">Добавить человека</button></div>
-  <h2 class="sec">Облако</h2>${vCloud()}
-  ${inst}
-  <h2 class="sec">Резервная копия</h2>
+  </section><section><h2 class="sec">Облако</h2>${vCloud()}
+  </section><section><h2 class="sec">Ссылка для коллег</h2>${vShare()}</section>${inst}
+  <section><h2 class="sec">Резервная копия</h2>
   <div class="two"><button class="btn" data-act="export">Сохранить</button><button class="btn" data-act="import">Загрузить</button></div>
-  <p class="ver">Версия ${VERSION}</p>`;
+  <p class="ver">Версия ${VERSION}</p></section></div>`;
+}
+function vShare() {
+  if (!cloud) return '<p class="hint">Сначала подключите облако. После этого можно будет дать коллегам ссылку, по которой график виден, но не меняется.</p>';
+  const c = state.cfg.share, on = c?.on && c.id, who = c?.who || draft.who, hide = c ? c.hide : draft.hide;
+  return `<div class="set"><p class="hint">Коллеги откроют график без ключа и не смогут его изменить. Заметки и подмены в ссылку не попадают. Увидеть смены сможет любой, у кого есть ссылка.</p>
+    ${people().map(p => `<label class="chk"><input type="checkbox" data-who="${p.id}" ${who.includes(p.id)?'checked':''}><span>${esc(nameOf(p.id))}</span></label>`).join('')}
+    <label class="chk"><input type="checkbox" data-hide ${hide?'checked':''}><span>Показывать отпуск и больничный как выходной</span></label>
+    ${on ? `<button class="btn main" data-act="sendLink">Отправить ссылку</button><div class="two"><a class="btn" href="${shareUrl(c.id)}" target="_blank" rel="noopener">Посмотреть</a><button class="btn" data-act="closeLink">Закрыть доступ</button></div><p class="hint">GitHub хранит прежние версии. Если решили что-то скрыть, закройте доступ и создайте новую ссылку.</p>` : `<button class="btn main" data-act="openLink" ${linkBusy?'disabled':''}>${linkBusy?'Создаю…':'Создать ссылку'}</button>`}</div>`;
 }
 function vCloud() {
   if (cloud) return `<div class="set"><div class="stat">${ic('cloud')}<div><b>${sync.busy ? 'Синхронизирую…' : sync.err ? 'Не синхронизировано' : 'Синхронизировано'}</b><small>${cloud.at ? 'Последний раз: ' + new Date(cloud.at).toLocaleString('ru',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : 'Ещё не было'}</small></div></div>
     ${sync.err?`<p class="err">${sync.err}</p>`:''}
     <div class="two"><button class="btn" data-act="sync" ${sync.busy?'disabled':''}>Обновить</button><button class="btn" data-act="cloudOff">Отключить</button></div></div>`;
   return `<div class="set"><p class="hint">График хранится в вашем аккаунте GitHub и обновляется на всех устройствах, где введён один и тот же ключ.</p>
-    <ol class="steps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=grafik" target="_blank" rel="noopener">Создайте ключ на GitHub</a>. Нужна только отметка gist, она уже стоит.</li><li>Скопируйте ключ и вставьте сюда.</li><li>На другом устройстве введите тот же ключ.</li></ol>
+    <ol class="steps"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=grafik" target="_blank" rel="noopener">Создайте ключ на GitHub</a>. Проверьте, что в списке отмечен только gist.</li><li>Скопируйте ключ и вставьте сюда.</li><li>На другом устройстве введите тот же ключ.</li></ol>
     <input type="password" id="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ghp_…" aria-label="Ключ GitHub">
     ${sync.err?`<p class="err">${sync.err}</p>`:''}
     <button class="btn main" data-act="cloudOn" ${sync.busy?'disabled':''}>${sync.busy?'Подключаю…':'Подключить'}</button></div>`;
@@ -620,22 +898,77 @@ function vCloud() {
    5. ПРАВКА ДНЕЙ И АВТОЗАПОЛНЕНИЕ
    ===================================================================== */
 function renderPanel() {
-  const on = ui.view==='month' && sel && !together(); if (!on) sel = null;
-  document.body.classList.toggle('editing', !!on); $('#panel').classList.toggle('on', !!on);
-  if (!on) return;
-  const pid = pidOne(), n = sel.b-sel.a+1, one = n===1, s = one && shiftAt(pid,sel.a); let man = false;
+  const can = ui.view==='month' && !together() && !VIEW; if (!can) { sel = null; brush = null; }
+  const on = !!sel, br = brush !== null, side = $('#side'), pid = pidOne();
+  document.body.classList.toggle('editing', on); document.body.classList.toggle('brushing', br);
+  $('#panel').classList.toggle('on', (on || br) && !wide());
+  const box = side || $('#panel>div');
+  if (br) { box.innerHTML = pBrush(); return; }
+  if (!on) {
+    pmode = '';
+    if (side) { const c = countMonth(pid,cur.y,cur.m); side.innerHTML = `<header><b>${nShifts(c.shifts)} за месяц</b></header><dl class="tot">${KEYS.filter(k => c[k] || k==='D' || k==='N' || k==='O').map(k => `<div>${dotOf(k)}<dt>${TYPES[k].name}</dt><dd>${c[k]}</dd></div>`).join('')}</dl>${VIEW?'':'<p style="margin-top:10px">Щёлкните день, чтобы изменить смену. Для периода протяните мышью по дням.</p>'}`; }
+    return;
+  }
+  const n = sel.b-sel.a+1, one = n===1; if (!one) pmode = '';
+  box.innerHTML = pmode==='swap' ? pSwap(pid, sel.a) : pmode==='note' ? pNote(pid, sel.a) : pDay(pid, n, one, !!side);
+}
+const pHead = (t, act = 'closeSel') => `<header><b>${t}</b><button class="ib" data-act="${act}" aria-label="${act==='pmode'?'Назад':'Закрыть'}">${ic(act==='pmode'?'left':'x')}</button></header>`;
+function pDay(pid, n, one, side) {
+  const s = one && shiftAt(pid,sel.a), sw = one ? Object.entries(state.swaps).filter(([,x]) => !x.del && x.d===keyOf(sel.a) && (x.a===pid || x.b===pid)) : []; let man = false;
   for (let d = sel.a; d <= sel.b; d++) if (manual(pid,d)) man = true;
-  $('#panel>div').innerHTML = `<header><b>${one ? `${dLong(sel.a)}, ${WDAYS[parts(sel.a).w]}` : `${dShort(sel.a)} – ${dShort(sel.b)}, ${nDays(n)}`}</b><button class="ib" data-act="closeSel" aria-label="Закрыть">${ic('x')}</button></header>
+  const acts = [one && people().length>1 && !sw.length ? `<button class="btn" data-act="pmode" data-v="swap" data-k="psw">${ic('swap')}Подмена</button>` : '',
+    one ? `<button class="btn" data-act="pmode" data-v="note" data-k="pnt">${ic('note')}Заметка</button>` : '',
+    man ? '<button class="btn" data-act="set" data-v="">По графику</button>' : ''].join('');
+  return `${pHead(one ? `${dLong(sel.a)}, ${WDAYS[parts(sel.a).w]}` : `${dShort(sel.a)} – ${dShort(sel.b)}, ${nDays(n)}`)}
     <div class="types">${KEYS.map(k => `<button class="${k}" data-act="set" data-v="${k}" data-k="q${k}" aria-pressed="${s===k}">${ic(TYPES[k].icon)}${TYPES[k].name}</button>`).join('')}</div>
-    ${man ? '<button class="btn" data-act="set" data-v="">Вернуть по графику</button>' : `<p>${one?'Коснитесь другого дня, чтобы выделить период.':'Выберите, что поставить на весь период.'}</p>`}`;
+    ${sw.map(([id,x]) => `<div class="swline"><span>${esc(swapText(x))}</span><button class="link" data-act="unswap" data-v="${id}">Отменить подмену</button></div>`).join('')}
+    ${one && noteAt(pid,sel.a) ? `<div class="swline"><span>${esc(noteAt(pid,sel.a))}</span></div>` : ''}
+    ${acts ? `<div class="acts">${acts}</div>` : ''}<p style="min-height:0">${one?(side?'Щёлкните другой день, чтобы выделить период.':'Коснитесь другого дня, чтобы выделить период.'):'Выберите, что поставить на весь период.'}</p>`;
+}
+const pNote = (pid, d) => `${pHead(`Заметка, ${dLong(d)}`,'pmode')}<div class="noteform"><input type="text" id="note" maxlength="200" value="${esc(noteAt(pid,d))}" placeholder="Например, забрать пропуск" aria-label="Текст заметки"><button class="btn main" data-act="saveNote">Сохранить</button></div>`;
+const pSwap = (pid, d) => `${pHead(`Подмена, ${dLong(d)}`,'pmode')}<div class="pick">${people().filter(p => p.id!==pid).map(p => { const w = swapPlan(pid,p.id,d);
+  return `<button ${w.err?'disabled':`data-act="doSwap" data-v="${p.id}"`}><b>${esc(nameOf(p.id))}</b><small>${esc(w.err || swapText(w))}</small></button>`; }).join('')}</div>`;
+
+/* ---- Подмена: смотрим, у кого какая смена, и решаем, кто кого заменяет ---- */
+function swapPlan(a, b, dn) {
+  const x = shiftAt(a,dn), y = shiftAt(b,dn), px = planned(a,dn), py = planned(b,dn), d = keyOf(dn), off = s => !s || s==='O';
+  const cover = (who, whom, s, res) => ({d, a:who, b:whom, sa:s, sb:res, k:1});
+  // лишняя смена уже проставлена вручную: запоминаем, вместо кого она была
+  if (isWork(manual(a,dn)) && !isWork(px) && py===x && (y===x || !isWork(y))) return cover(a, b, x, y===x?'O':null);
+  if (isWork(manual(b,dn)) && !isWork(py) && px===y && (x===y || !isWork(x))) return cover(b, a, y, x===y?'O':null);
+  if (isWork(x) && isWork(y)) return x===y ? {err:'В этот день та же смена'} : {d, a, b, sa:y, sb:x, k:0};
+  const need = (s, p) => isWork(s) ? s : (s==='V'||s==='S') && isWork(p) ? p : null;   // смена, которую можно отдать
+  const wa = need(x,px), wb = need(y,py);
+  if (off(x) && wb) return cover(a, b, wb, isWork(y)?'O':null);
+  if (off(y) && wa) return cover(b, a, wa, isWork(x)?'O':null);
+  return {err: off(x) && off(y) ? 'Оба отдыхают' : 'Некому выйти: оба заняты'};
+}
+const IN = {D:'в день', N:'в ночь'};
+const swapText = x => x.k ? `${nameOf(x.a)} выходит ${IN[x.sa]||''}, ${nameOf(x.b)} ${x.sb ? 'отдыхает' : {V:'в отпуске',S:'на больничном'}[shiftAt(x.b,dnKey(x.d))] || 'отдыхает'}` : `Обмен: ${nameOf(x.a)} ${IN[x.sa]||''}, ${nameOf(x.b)} ${IN[x.sb]||''}`;
+const swapsOn = (pid, dn) => Object.values(state.swaps).filter(x => !x.del && x.d===keyOf(dn) && (x.a===pid || x.b===pid));
+
+/* ---- Кисть: выбранный тип ставится касанием или протяжкой ---- */
+const pBrush = () => `<header><b>Кисть</b><div class="brushbar"><button class="ib" data-act="brushUndo" data-k="bu" aria-label="Отменить последний мазок" ${brushLog.length?'':'disabled style="opacity:.35"'}>${ic('undo')}</button><button class="btn main" data-act="brush" data-k="bd">Готово</button></div></header>
+  <div class="types six">${KEYS.map(k => `<button class="${k}" data-act="brushSet" data-v="${k}" data-k="b${k}" aria-pressed="${brush===k}">${ic(TYPES[k].icon)}${TYPES[k].name}</button>`).join('')}<button class="E" data-act="brushSet" data-v="" data-k="bE" aria-pressed="${brush===''}">${ic('undo')}По графику</button></div>
+  <p style="min-height:0">Касайтесь дней или ведите по ним, чтобы закрасить.</p>`;
+let stroke = null, strokeAt = 0;
+function strokeAdd(cell) {
+  const dn = +cell.dataset.v; if (stroke.has(dn)) return; stroke.add(dn);
+  cell.classList.remove(...KEYS); const s = brush || base(pidOne(),dn); if (s) cell.classList.add(s);
+}
+function paint(dns) {
+  const pid = pidOne(), undo = change('', put => { for (const d of dns) setDay(put, pid, d, brush); }, true);
+  if (undo) brushLog.push(undo);
+  render();
+}
+function setDay(put, pid, d, v) {
+  const k = pid+'|'+keyOf(d), next = v && v !== base(pid,d) ? v : null;
+  if ((state.days[k]?.s || null) !== next) put('days', k, {s:next});
 }
 function applyShift(v) {
   const pid = pidOne(), {a,b} = sel, n = b-a+1; sel = null;
   change(v ? `${TYPES[v].name}: ${n===1 ? dLong(a) : nDays(n)}` : 'Возвращено по графику', put => {
-    for (let d = a; d <= b; d++) {
-      const k = pid+'|'+keyOf(d), next = v && v !== planned(pid,d) ? v : null;
-      if ((state.days[k]?.s || null) !== next) put('days', k, {s:next});
-    }
+    for (let d = a; d <= b; d++) setDay(put, pid, d, v);
   });
   render();
 }
@@ -646,12 +979,13 @@ function addRule(pid, seq, anchor, from, to, keep, msg) {
     if (seq || from!==null || to!==null)
       put('rules', uid(), {p:pid, seq, a:keyOf(anchor), from:from===null?null:keyOf(from), to:to===null?null:keyOf(to), c:stamp()});
     if (!keep) for (const k in state.days) { const [p,d] = k.split('|'); if (p===pid && state.days[k].s && dnKey(d)>=f && dnKey(d)<=e) put('days', k, {s:null}); }
+    if (!keep) for (const k in state.swaps) { const x = state.swaps[k]; if (!x.del && (x.a===pid || x.b===pid) && dnKey(x.d)>=f && dnKey(x.d)<=e) put('swaps', k, {...x, del:1}); }
   });
 }
 
 let af = null;                     // черновик окна автозаполнения
 function openFill() {
-  sel = null; renderPanel(); if (ui.view==='month') render();
+  sel = null; brush = null; renderPanel(); if (ui.view==='month') render();
   const r = rulesOf(pidOne()).find(r => r.seq);
   af = {seq:r?r.seq:'DNOO', a:r?r.a:now, mode:'all', from:now, to:dnOf(parts(now).y,11,31), keep:true};
   if (r) { const L = r.seq.length; af.a = now - ((((now-r.a)%L)+L)%L); }   // начало текущего цикла
@@ -668,7 +1002,7 @@ function drawFill() {
   <label class="fld"><span>Первый день цикла</span><input type="date" data-af="a" value="${keyOf(af.a)}"></label>
   <div class="fld"><span>Что заполнить</span><div class="seg">${[['all','Всё'],['from','С даты'],['range','Период']].map(([v,t])=>`<button data-act="afMode" data-v="${v}" data-k="o${v}" aria-pressed="${af.mode===v}">${t}</button>`).join('')}</div>
     ${af.mode==='all'?'':`<div class="${af.mode==='range'?'two':''}"><label class="fld"><small>С</small><input type="date" data-af="from" value="${keyOf(af.from)}"></label>${af.mode==='range'?`<label class="fld"><small>По</small><input type="date" data-af="to" value="${keyOf(af.to)}"></label>`:''}</div>`}</div>
-  <label class="chk"><input type="checkbox" data-af="keep" ${af.keep?'checked':''}><span>Сохранить ручные правки, отпуск и больничный</span></label>
+  <label class="chk"><input type="checkbox" data-af="keep" ${af.keep?'checked':''}><span>Сохранить ручные правки, отпуск, больничный и подмены</span></label>
   <div class="fld"><span>Ближайшие две недели</span><div class="strip" id="afp"></div></div>
   <div class="fld"><button class="btn main" data-act="afGo" data-k="go">Заполнить</button><button class="btn quiet" data-act="afClear" data-k="clr">Очистить</button></div></div>`;
   prevFill(); el.scrollTop = top;
@@ -692,7 +1026,7 @@ async function api(path, opt = {}) {
   let r;
   try { r = await fetch('https://api.github.com' + path, {...opt, cache:'no-store', headers:{Accept:'application/vnd.github+json', Authorization:'Bearer '+cloud.token, ...(opt.body?{'Content-Type':'application/json'}:{})}}); }
   catch { throw new Error('Нет связи. Изменения сохранены на этом устройстве и отправятся позже.'); }
-  if (r.ok) return r.json();
+  if (r.ok) return r.status === 204 ? {} : r.json();
   if (r.status === 401) throw new Error('Ключ не подошёл или его срок истёк. Создайте новый и подключитесь заново.');
   if (r.status === 404 && path.startsWith('/gists/')) return null;
   if (r.status === 403 && r.headers.get('x-ratelimit-remaining') === '0') throw new Error('GitHub временно ограничил запросы. Попробуйте через час.');
@@ -719,19 +1053,76 @@ async function runSync() {
       if (txt) { try { remote = clean(JSON.parse(txt)); } catch { throw new Error('Файл в облаке повреждён. Удалите его на gist.github.com и нажмите «Обновить».'); } }
     }
     if (cloud !== mine) return;     // пока ждали ответ, облако отключили
-    if (remote) { const m = merge(state, remote); if (canon(m) !== canon(state)) { state = m; ruleCache = {}; store.set('data', state); } }
+    if (remote) { const m = merge(state, remote); if (canon(m) !== canon(state)) { state = m; fresh(); store.set('data', state); } }
     if (!remote || canon(remote) !== canon(state)) {
       const body = JSON.stringify({description:'Данные приложения «График смен»', files:{[FILE]:{content:JSON.stringify(state)}}, ...(g?{}:{public:false})});
       const res = await api(g ? '/gists/'+mine.id : '/gists', {method:g?'PATCH':'POST', body});
       if (res) mine.id = res.id;
     }
+    await publish(mine);
     mine.at = Date.now();
     if (cloud === mine) store.set('cloud', mine);
   } catch (e) { if (cloud === mine) sync.err = e instanceof TypeError ? 'Нет связи. Изменения отправятся позже.' : e.message; }
   finally { sync.busy = false; softRender(); if (sync.again) { sync.again = false; queueSync(); } }
 }
+/* ---- Ссылка для коллег: отдельный gist, в нём только имена и смены ---- */
+const SHARE = 'grafik-share.json', draft = {who:[], hide:1};
+let linkBusy = false;
+const shareUrl = id => `${location.origin}${location.pathname}#s=${id}`;
+function shareData(c) {
+  const f = s => c.hide && (s==='V' || s==='S') ? 'O' : s, out = {v:1, people:{}, rules:{}, days:{}};
+  for (const p of people()) if (c.who.includes(p.id)) out.people[p.id] = {name:p.name, c:p.c, t:0};
+  for (const [k,x] of Object.entries(state.rules)) if (!x.del && out.people[x.p]) out.rules[k] = {...x, seq:[...x.seq].map(f).join(''), t:0};
+  for (const [k,x] of Object.entries(state.days)) if (x.s && out.people[k.split('|')[0]]) out.days[k] = {s:f(x.s), t:0};
+  for (const x of Object.values(state.swaps)) if (!x.del) for (const p of [x.a, x.b]) { const s = out.people[p] && shiftAt(p, dnKey(x.d)); if (s) out.days[p+'|'+x.d] = {s:f(s), t:0}; }
+  return canon(out);
+}
+const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h*33 ^ s.charCodeAt(i)) >>> 0; return s.length + '.' + h; };
+async function publish(mine) {
+  const c = state.cfg.share; if (!c?.on || !c.id) return;
+  const txt = shareData(c), mark = c.id + '.' + hash(txt); if (mine.pub === mark) return;
+  const res = await api('/gists/' + c.id, {method:'PATCH', body:JSON.stringify({files:{[SHARE]:{content:txt}}})});
+  if (res) mine.pub = mark; else setShare({...c, on:0, id:''});     // файл удалили на GitHub
+}
+function setShare(v) { const {t, ...x} = v; state.cfg.share = {...x, t:stamp()}; persist(); }
+async function openLink() {
+  if (!draft.who.length && !state.cfg.share?.who.length) return toast('Отметьте, чей график показать');
+  linkBusy = true; render();
+  try {
+    const c = {...(state.cfg.share || draft), on:1}, txt = shareData(c);
+    const g = await api('/gists', {method:'POST', body:JSON.stringify({description:'График смен для просмотра', public:false, files:{[SHARE]:{content:txt}}})});
+    cloud.pub = g.id + '.' + hash(txt); store.set('cloud', cloud); setShare({...c, id:g.id}); toast('Ссылка готова');
+  } catch (e) { toast(e.message); }
+  linkBusy = false; render();
+}
+async function closeLink() {
+  const c = state.cfg.share;
+  try { await api('/gists/' + c.id, {method:'DELETE'}); setShare({...c, on:0, id:''}); toast('Доступ закрыт, старая ссылка не работает'); }
+  catch (e) { toast(e.message); }
+  render();
+}
+async function sendLink() {
+  const url = shareUrl(state.cfg.share.id);
+  if (navigator.share) { try { return await navigator.share({title:'График смен', url}); } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { prompt('Скопируйте ссылку', url); }
+}
+const view = {err:'', at: VIEW && viewed?.id === VIEW ? viewed.at : 0, busy:false};
+async function pull() {
+  if (!VIEW || view.busy) return; view.busy = true;
+  try {
+    let txt, owner = store.get('view',null)?.owner; view.err = '';
+    const r = await fetch('https://api.github.com/gists/' + VIEW, {cache:'no-store', headers:{Accept:'application/vnd.github+json'}});
+    if (r.status === 404) { store.set('view', null); state = clean(null, false); fresh(); throw new Error('Доступ по этой ссылке закрыт. Попросите новую.'); }
+    if (r.ok) { const g = await r.json(), f = g.files[SHARE]; owner = g.owner?.login; if (!f) throw new Error('По этой ссылке нет графика. Проверьте, что она скопирована целиком.'); txt = f.truncated ? await (await fetch(f.raw_url)).text() : f.content; }
+    else if (owner) { const q = await fetch(`https://gist.githubusercontent.com/${owner}/${VIEW}/raw/${SHARE}`); if (!q.ok) throw 0; txt = await q.text(); }   // лимит запросов исчерпан, берём файл напрямую
+    else throw new Error('GitHub временно ограничил запросы. Попробуйте позже.');
+    state = clean(JSON.parse(txt), false); fresh(); view.at = Date.now();
+    store.set('view', {id:VIEW, owner, at:view.at, data:state});
+  } catch (e) { view.err = e instanceof TypeError ? (people().length ? 'Нет связи, показаны сохранённые смены' : 'Нет связи. Подключитесь к интернету и повторите.') : e.message || 'Не удалось обновить, показаны сохранённые смены'; }
+  view.busy = false; softRender();
+}
 function queueSync() { if (!cloud) return; clearTimeout(sync.timer); sync.timer = setTimeout(runSync, 1500); }
-function softRender() { if (!/^(text|password|date)$/.test(document.activeElement?.type) && !$('#dlg').open) render(); }
+function softRender() { if (!stroke && !/^(text|password|date)$/.test(document.activeElement?.type) && !$('#dlg').open) render(); }
 
 /* =====================================================================
    7. КАРТИНКИ ДЛЯ ОТПРАВКИ
@@ -780,6 +1171,39 @@ async function shareYear() {
   legendTo(x, k, 1500);
   sendImage(c, `grafik-${cur.y}.png`);
 }
+async function recapCanvas(pid, y) {
+  const [c,x] = canvasOf(1920), k = countYear(pid,y), f = yearFacts(pid,y), CF = '"Sofia Sans Condensed",sans-serif', a0 = dnOf(y,0,1);
+  await Promise.all(['750 40px','500 40px'].map(w => document.fonts?.load(`${w} "Sofia Sans Condensed"`))).catch(()=>{});
+  const text = (t, px, py, size, col = 'ink', w = 750, max = 940) => { x.font = `${w} ${size}px ${CF}`; const m = x.measureText(t).width; if (m > max) x.font = `${w} ${size*max/m}px ${CF}`; x.fillStyle = css(col); x.fillText(t, px, py); return x.measureText(t).width; };
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  text(`${people().length>1 ? nameOf(pid)+', ' : ''}${y} год`, 72, 130, 58, 'ink2', 500);
+  const lines = [['N', plural(k.N,'ночь','ночи','ночей')], ['D', plural(k.D,'день','дня','дней')]].sort((p,q) => k[q[0]]-k[p[0]]);
+  lines.forEach(([t,s],i) => { const py = 310+i*182; text(s, 72, py, 200, 'ink', 780, 760);
+    x.save(); x.translate(850, py-150); x.scale(158/24,158/24); x.strokeStyle = css(t); x.lineWidth = 2; x.lineCap = x.lineJoin = 'round'; x.stroke(new Path2D(ICONS[TYPES[t].icon])); x.restore(); });
+  const st = 842/30;                                   // двенадцать волн, по одной на месяц
+  for (let m = 0; m < 12; m++) {
+    const mid = 610+m*72, a = dnOf(y,m,1), n = mlen(y,m), P = [];
+    text(MON[m], 72, mid+12, 36, 'ink2', 600);
+    for (let i = 0; i < n; i++) { const s = shiftAt(pid,a+i); P.push([166+i*st, s==='D'?mid-21:s==='N'?mid+21:mid, s]); }
+    x.lineWidth = 2; x.strokeStyle = css('line'); x.beginPath(); x.moveTo(166,mid); x.lineTo(P[n-1][0],mid); x.stroke();
+    x.lineWidth = 4; x.strokeStyle = css('ink2'); x.beginPath(); x.moveTo(P[0][0],P[0][1]);
+    for (let i = 1; i < n; i++) { const h = (P[i-1][0]+P[i][0])/2; x.bezierCurveTo(h,P[i-1][1],h,P[i][1],P[i][0],P[i][1]); } x.stroke();
+    for (const [px,py,s] of P) if (s && s!=='O') { x.fillStyle = css(s); x.beginPath(); x.arc(px,py,9.5,0,7); x.fill(); }
+  }
+  let bm = 0; const ms = MONTHS.map((_,m) => countMonth(pid,y,m).shifts); ms.forEach((v,m) => { if (v > ms[bm]) bm = m; });
+  [['Больше всего смен подряд', nShifts(f.run), f.run?span(f.run,f.runEnd):''], ['Самый долгий отдых', nDays(f.rest), f.rest?span(f.rest,f.restEnd):''],
+   ['Рекордный месяц', MONTHS[bm], nShifts(ms[bm])], ['Рабочие субботы и воскресенья', String(f.we), `из ${f.weAll}`]].forEach(([l,v,s],i) => {
+    const px = 72+(i%2)*490, py = 1540+Math.floor(i/2)*185;
+    text(l, px, py, 34, 'ink2', 500, 450); text(v, px, py+70, 72, 'ink', 780, 450); text(s, px, py+114, 36, 'ink2', 500, 450);
+  });
+  return c;
+}
+let recapC = null;
+async function recap() {
+  const y = cur.y; recapC = await recapCanvas(pidOne(), y);
+  $('#dlg').innerHTML = `<div class="sheet" style="gap:12px"><header><h2>Итоги ${y} года</h2><button class="ib" data-act="closeDlg" aria-label="Закрыть">${ic('x')}</button></header><img class="recap" alt="Итоги ${y} года" src="${recapC.toDataURL('image/png')}">${y===parts(now).y?'<p class="hint">Смены до конца года взяты из графика.</p>':''}<button class="btn main" data-act="recapSend">${ic('share')}Поделиться</button></div>`;
+  $('#dlg').showModal();
+}
 const sendImage = (c, name) => c.toBlob(async b => {
   const f = new File([b], name, {type:'image/png'});
   if (navigator.canShare?.({files:[f]})) { try { await navigator.share({files:[f]}); } catch (e) { if (e.name !== 'AbortError') download(b, name); } }
@@ -798,21 +1222,35 @@ function stepMonth(v) { const d = parts(dnOf(cur.y, cur.m+v, 1)); cur = {...cur,
 function stepYear(v) { cur.y += v; slide = v; statSel = null; render(); }
 
 const ACT = {
-  view(v) { ui.view = v; sel = null; statSel = null; render(); scrollTo(0,0); },
+  view(v) { ui.view = v; sel = null; brush = null; statSel = null; wdSel = null; render(); scrollTo(0,0); },
   person(v) { ui.person = v; sel = null; saveUi(); render(); },
   today() { cur = parts(now); render(); },
   step(v) { stepMonth(+v); }, stepY(v) { stepYear(+v); },
   openMonth(v) { cur.m = +v; ACT.view('month'); },
   openYear(v) { cur.y = +v; statMode = 'months'; statSel = null; render(); scrollTo(0,0); },
+  brush() { sel = null; brush = brush === null ? 'N' : null; brushLog = []; $('#toast').classList.remove('on'); render(); },
+  brushSet(v) { brush = v; render(); }, brushUndo() { brushLog.pop()?.(); render(); },
+  pmode(v) { pmode = v || ''; renderPanel(); if (pmode==='note') { const i = $('#note'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } },
+  saveNote() { const k = pidOne()+'|'+keyOf(sel.a), x = $('#note').value.trim(); document.activeElement?.blur(); pmode = ''; if ((state.notes[k]?.x || '') !== x) { sel = null; change(x ? 'Заметка сохранена' : 'Заметка удалена', put => put('notes', k, {x})); } else render(); },
+  doSwap(v) { const pid = pidOne(), dn = sel.a, w = swapPlan(pid,v,dn); if (w.err) return; sel = null; pmode = '';
+    const msg = swapText(w);
+    change(msg, put => { put('swaps', uid(), {...w, c:stamp()}); for (const [p,x] of [[w.a,w.sa],[w.b,w.sb]]) if (x && manual(p,dn)) put('days', p+'|'+w.d, {s:null}); }); },
+  unswap(v) { sel = null; change('Подмена отменена', put => put('swaps', v, {...state.swaps[v], del:1})); },
+  wday(v) { wdSel = +v; render(); }, metric(v) { metric = v; render(); },
+  recap, recapSend() { sendImage(recapC, `itogi-${cur.y}.png`); },
+  openLink, closeLink, sendLink, pull, leave() { store.set('view', null); history.replaceState(null, '', location.pathname); location.reload(); },
   day(v) {
     const dn = +v, pid = pidOne();
+    if (VIEW) return;
+    if (brush !== null) { if (Date.now()-strokeAt > 600) paint([dn]); return; }
+    pmode = '';
     if (isEmpty(pid) && !ui.manual[pid]) return addRule(pid, 'DNOO', dn, null, null, true, 'Календарь заполнен');
     if (!sel) sel = {a:dn, b:dn};
     else if (sel.a===sel.b && sel.a===dn) sel = null;
     else if (sel.a===sel.b) sel = {a:Math.min(sel.a,dn), b:Math.max(sel.a,dn)};
     else sel = {a:dn, b:dn};
     render();
-    if (sel) { $('#toast').classList.remove('on'); const r = document.querySelector(`[data-k="d${dn}"]`).getBoundingClientRect(), lim = innerHeight - $('#panel').offsetHeight - 12; if (r.bottom > lim) scrollBy({top:r.bottom-lim, behavior:'smooth'}); }
+    if (sel && !wide()) { $('#toast').classList.remove('on'); const r = document.querySelector(`[data-k="d${dn}"]`).getBoundingClientRect(), lim = innerHeight - $('#panel').offsetHeight - 12; if (r.bottom > lim) scrollBy({top:r.bottom-lim, behavior:'smooth'}); }
   },
   closeSel() { sel = null; render(); }, set(v) { applyShift(v); },
   byhand() { ui.manual[pidOne()] = 1; saveUi(); render(); },
@@ -840,13 +1278,29 @@ async function connect() {
   await runSync();
   if (sync.err) { cloud = null; render(); } else if (cloud) toast('Облако подключено');
 }
+let dragA = null, dragged = false;  // выделение периода мышью
+document.addEventListener('mousedown', e => { dragged = false; const c = e.button===0 && e.target.closest('.cell'); dragA = c && !VIEW && brush === null && wide() && !(isEmpty(pidOne()) && !ui.manual[pidOne()]) ? +c.dataset.v : null; });
+document.addEventListener('mouseover', e => {
+  const c = e.target.closest('.cell'), b = e.target.closest('.col');
+  if (c && dragA !== null && e.buttons & 1) {
+    const d = +c.dataset.v, a = Math.min(dragA,d), z = Math.max(dragA,d);
+    if (!dragged && d === dragA) return;
+    if (!sel || sel.a!==a || sel.b!==z) { dragged = true; sel = {a, b:z}; render(); }
+  } else if (b && wide()) { const v = +b.dataset.v, wk = b.dataset.act === 'wday'; if ((wk ? wdSel : statSel) !== v) ACT[b.dataset.act](v); }
+});
+document.addEventListener('mouseup', () => { dragA = null; });
 document.addEventListener('click', e => {
+  if (dragged) { dragged = false; return; }
   if (e.target === $('#dlg')) return $('#dlg').close();
   const b = e.target.closest('[data-act]'); if (b && !b.disabled) ACT[b.dataset.act]?.(b.dataset.v);
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.name) { const id = t.dataset.name, v = t.value.trim(); if (v !== state.people[id].name) { state.people[id] = {...state.people[id], name:v, t:stamp()}; persist(); } }
+  if (t.dataset.who || 'hide' in t.dataset) {
+    const c = state.cfg.share || draft, n = {...c, who: t.dataset.who ? (t.checked ? [...new Set([...c.who, t.dataset.who])] : c.who.filter(x => x !== t.dataset.who)) : c.who, hide: 'hide' in t.dataset ? +t.checked : c.hide};
+    if (state.cfg.share) setShare(n); else Object.assign(draft, n);
+  }
+  else if (t.dataset.name) { const id = t.dataset.name, v = t.value.trim(); if (v !== state.people[id].name) { state.people[id] = {...state.people[id], name:v, t:stamp()}; persist(); } }
   else if (t.dataset.af === 'keep') { af.keep = t.checked; prevFill(); }
   else if (t.dataset.af) { if (isKey(t.value)) { af[t.dataset.af] = dnKey(t.value); prevFill(); } }
   else if (t.id === 'file' && t.files[0]) t.files[0].text().then(x => {
@@ -854,10 +1308,17 @@ document.addEventListener('change', e => {
     state = merge(state, clean(raw)); persist(); render(); toast('Копия загружена');
   }).catch(() => toast('Это не копия графика, файл не подошёл')).finally(() => t.value = '');
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && sel) ACT.closeSel(); if (e.key === 'Enter' && e.target.dataset?.name) e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input,dialog') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    const v = e.key === 'ArrowLeft' ? -1 : 1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months')) stepYear(v); } if (e.key === 'Escape' && sel) ACT.closeSel(); if (e.key === 'Escape' && brush !== null) ACT.brush(); if (e.key === 'Enter' && e.target.dataset?.name) e.target.blur(); if (e.key === 'Enter' && e.target.id === 'note') ACT.saveNote(); });
+$('#view').addEventListener('pointerdown', e => { const c = brush !== null && !e.button && e.isPrimary && e.target.closest('.cell'); if (!c) return; stroke = new Set(); strokeAdd(c); if (c.hasPointerCapture?.(e.pointerId)) c.releasePointerCapture(e.pointerId); });
+document.addEventListener('pointermove', e => { if (!stroke) return; const c = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell'); if (c) strokeAdd(c); });
+const endStroke = () => { if (!stroke) return; const d = [...stroke]; stroke = null; strokeAt = Date.now(); paint(d); };
+document.addEventListener('pointerup', endStroke); document.addEventListener('pointercancel', endStroke);
 let tx = 0, ty = 0;                // листание пальцем
 $('#view').addEventListener('touchstart', e => { tx = e.touches.length===1 && !e.target.closest('.people') ? e.touches[0].clientX : NaN; ty = e.touches[0].clientY; }, {passive:true});
 $('#view').addEventListener('touchend', e => {
+  if (brush !== null) return;
   const dx = e.changedTouches[0].clientX-tx, dy = e.changedTouches[0].clientY-ty;
   if (!(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)*1.6)) return;
   const v = dx < 0 ? 1 : -1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months')) stepYear(v);
@@ -868,16 +1329,17 @@ $('#view').addEventListener('touchend', e => {
    ===================================================================== */
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; softRender(); });
 addEventListener('appinstalled', () => { installEvt = null; softRender(); });
-addEventListener('storage', e => { if (e.key === 'grafik.data') { state = clean(store.get('data', null)); ruleCache = {}; softRender(); } });
-addEventListener('online', () => runSync());
+addEventListener('storage', e => { if (e.key === 'grafik.data' && !VIEW) { state = clean(store.get('data', null)); fresh(); softRender(); } });
+addEventListener('online', () => { runSync(); pull(); });
+addEventListener('hashchange', () => { if (/^#s=/.test(location.hash) || VIEW) location.reload(); });
 let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; softRender(); } });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (sync.timer && cloud) { clearTimeout(sync.timer); sync.timer = 0; runSync(); } return; }
   const t = today(); if (t !== now) { const p = parts(now); if (cur.y===p.y && cur.m===p.m) cur = parts(t); now = t; softRender(); }
-  runSync();
+  runSync(); pull();
 });
 render();
-runSync();
+runSync(); pull();
 navigator.storage?.persist?.().catch(()=>{});
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
