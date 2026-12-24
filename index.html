@@ -418,7 +418,7 @@ try{var u=JSON.parse(localStorage.getItem('grafik.ui')||'{}');if(u.theme)documen
 /* =====================================================================
    1. СПРАВОЧНИКИ
    ===================================================================== */
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const TYPES = {
   D:{name:'День',       icon:'sun'},
   N:{name:'Ночь',       icon:'moon'},
@@ -460,6 +460,7 @@ const ICONS = {
   undo:'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3',
   star:'M12 4l2.400 5 5.5.7-4 3.800 1 5.5-4.900-2.700L7.100 19l1-5.5-4-3.800 5.5-.7z',
   drop:'M12 3.5c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z',
+  copy:'M9 8.5h10.5v11.5H9zM15 8.5V4.5H4.5V16H9',
   cloud:'M7 18.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.3 3.9 3.9 0 0 1-.6 7.7z',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -721,7 +722,7 @@ function monthBar(share) {
     <button class="ib" data-act="step" data-v="1" data-k="next" aria-label="Следующий месяц">${ic('right')}</button>
     ${share && wide() ? tools() : ''}</div>`;
 }
-const tools = () => `<div class="tools" ${VIEW?'style="grid-template-columns:1fr"':''}>${VIEW?'':`<button class="btn" data-act="brush" data-k="brush" aria-pressed="${brush!==null}">${ic('brush')}Кисть</button><button class="btn" data-act="fill" data-k="fill">${ic('fill')}Заполнить</button>`}<button class="btn" data-act="shareMonth" data-k="shm">${ic('share')}Картинка</button></div>`;
+const tools = () => `<div class="tools" ${VIEW?'style="grid-template-columns:1fr"':''}>${VIEW?'':`<button class="btn" data-act="brush" data-k="brush" aria-pressed="${brush!==null}">${ic('brush')}Кисть</button><button class="btn" data-act="fill" data-k="fill">${ic('fill')}Заполнить</button>`}<button class="btn" data-act="shareMonth" data-k="shm" title="Скопировать месяц картинкой">${ic('copy')}Картинка</button></div>`;
 function monthLog(pid) {           // подмены и заметки месяца списком
   const a = dnOf(cur.y,cur.m,1), out = [];
   for (let i = 0; i < mlen(cur.y,cur.m); i++) { swapsOn(pid,a+i).forEach(x => out.push([a+i, swapText(x)])); const t = noteAt(pid,a+i); if (t) out.push([a+i, t]); }
@@ -770,7 +771,7 @@ function vTogether() {
 }
 
 /* ---- Год ---- */
-const yearBar = share => `<div class="bar"><h2 aria-live="polite">${cur.y}</h2><button class="ib" data-act="stepY" data-v="-1" data-k="prev" aria-label="Предыдущий год">${ic('left')}</button><button class="ib" data-act="stepY" data-v="1" data-k="next" aria-label="Следующий год">${ic('right')}</button>${share?`<button class="ib" data-act="shareYear" data-k="shy" aria-label="Поделиться годом">${ic('share')}</button>`:''}</div>`;
+const yearBar = share => `<div class="bar"><h2 aria-live="polite">${cur.y}</h2><button class="ib" data-act="stepY" data-v="-1" data-k="prev" aria-label="Предыдущий год">${ic('left')}</button><button class="ib" data-act="stepY" data-v="1" data-k="next" aria-label="Следующий год">${ic('right')}</button>${share?`<button class="ib" data-act="shareYear" data-k="shy" aria-label="Скопировать год картинкой" title="Скопировать год картинкой">${ic('copy')}</button>`:''}</div>`;
 function vYear() {
   const pid = pidOne(), t = parts(now), c = countYear(pid,cur.y), big = wide(); let h = '';
   for (let m = 0; m < 12; m++) {
@@ -1202,7 +1203,9 @@ function legendTo(x, c, y) {
   }
 }
 const titleTo = (x, t, sub) => { x.textBaseline='alphabetic'; x.textAlign='left'; x.fillStyle=css('ink'); x.font='750 92px "Sofia Sans Condensed",sans-serif'; x.fillText(t,60,132); x.textAlign='right'; x.fillStyle=css('ink2'); x.font='500 42px "Sofia Sans",sans-serif'; x.fillText(sub,1020,130); };
-async function shareMonth() {
+const shareMonth = () => giveImage(monthCanvas(), `grafik-${cur.y}-${String(cur.m+1).padStart(2,'0')}.png`, 'Месяц скопирован картинкой');
+const shareYear = () => giveImage(yearCanvas(), `grafik-${cur.y}.png`, 'Год скопирован картинкой');
+async function monthCanvas() {
   const pid = pidOne(), a = dnOf(cur.y,cur.m,1), n = mlen(cur.y,cur.m), pad = parts(a).w, rows = Math.ceil((pad+n)/7), S = 130, G = 9;
   const [c,x] = canvasOf(236 + rows*(S+G) + 185), k = countMonth(pid,cur.y,cur.m);
   await document.fonts?.load('700 40px "Sofia Sans Condensed"').catch(()=>{});
@@ -1217,9 +1220,9 @@ async function shareMonth() {
     if (big) { x.save(); x.translate(px+S/2-22, py+76); x.scale(44/24,44/24); x.strokeStyle=fg; x.lineWidth=2.1; x.lineCap=x.lineJoin='round'; x.stroke(new Path2D(ICONS[TYPES[s].icon])); x.restore(); }
   }
   legendTo(x, k, 230+rows*(S+G)+50);
-  sendImage(c, `grafik-${cur.y}-${String(cur.m+1).padStart(2,'0')}.png`);
+  return c;
 }
-async function shareYear() {
+async function yearCanvas() {
   const pid = pidOne(), k = countYear(pid,cur.y), [c,x] = canvasOf(1640);
   await document.fonts?.load('700 40px "Sofia Sans Condensed"').catch(()=>{});
   titleTo(x, String(cur.y), people().length>1 ? `${nameOf(pid)}, ${nShifts(k.shifts)}` : nShifts(k.shifts));
@@ -1231,7 +1234,7 @@ async function shareYear() {
       if (s) { x.fillStyle = paintOf(s)[0]; x.fill(); } else { x.strokeStyle = css('line'); x.lineWidth = 2; x.stroke(); } }
   }
   legendTo(x, k, 1500);
-  sendImage(c, `grafik-${cur.y}.png`);
+  return c;
 }
 async function recapCanvas(pid, y) {
   const [c,x] = canvasOf(1920), k = countYear(pid,y), f = yearFacts(pid,y), CF = '"Sofia Sans Condensed",sans-serif', a0 = dnOf(y,0,1);
@@ -1260,25 +1263,37 @@ async function recapCanvas(pid, y) {
   });
   return c;
 }
-let recapC = null;
+let recapC = null, recapB = null;
 async function recap() {
-  const y = cur.y; recapC = await recapCanvas(pidOne(), y);
-  $('#dlg').innerHTML = `<div class="sheet" style="gap:12px"><header><h2>Итоги ${y} года</h2><button class="ib" data-act="closeDlg" aria-label="Закрыть">${ic('x')}</button></header><img class="recap" alt="Итоги ${y} года" src="${recapC.toDataURL('image/png')}">${y===parts(now).y?'<p class="hint">Смены до конца года взяты из графика.</p>':''}<button class="btn main" data-act="recapSend">${ic('share')}Поделиться</button></div>`;
+  const y = cur.y; recapC = await recapCanvas(pidOne(), y); recapB = await toBlob(recapC);
+  $('#dlg').innerHTML = `<div class="sheet" style="gap:12px"><header><h2>Итоги ${y} года</h2><button class="ib" data-act="closeDlg" aria-label="Закрыть">${ic('x')}</button></header><img class="recap" alt="Итоги ${y} года" src="${recapC.toDataURL('image/png')}">${y===parts(now).y?'<p class="hint">Смены до конца года взяты из графика.</p>':''}<div class="two"><button class="btn" data-act="recapSend">${ic('share')}${canSend(recapB) ? 'Отправить' : 'Сохранить'}</button><button class="btn main" data-act="recapCopy">${ic('copy')}Скопировать</button></div></div>`;
   $('#dlg').showModal();
 }
-const sendImage = (c, name) => c.toBlob(async b => {
-  const f = new File([b], name, {type:'image/png'});
-  if (navigator.canShare?.({files:[f]})) { try { await navigator.share({files:[f]}); } catch (e) { if (e.name !== 'AbortError') download(b, name); } }
-  else download(b, name);
-}, 'image/png');
+/* Картинка сразу идёт в буфер обмена. Запись начинается прямо в момент касания:
+   Safari разрешает её только так, поэтому в буфер кладём обещание, а не готовый файл */
+async function copyImage(blob) {
+  if (!navigator.clipboard?.write || !window.ClipboardItem) return false;
+  try { await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]); return true; } catch { return false; }
+}
+const toBlob = canvas => Promise.resolve(canvas).then(c => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png')));
+const canSend = b => !!navigator.canShare?.({files:[new File([b], 'a.png', {type:'image/png'})]});
+async function giveImage(canvas, name, msg) {
+  const blob = toBlob(canvas), copied = await copyImage(blob), b = await blob;
+  if (copied) toast(msg, () => sendFile(b, name), canSend(b) ? 'Отправить' : 'Сохранить файл');
+  else toast('Браузер не дал скопировать картинку', () => sendFile(b, name), canSend(b) ? 'Отправить' : 'Сохранить файл');
+}
+async function sendFile(b, name) {
+  if (canSend(b)) { try { return await navigator.share({files:[new File([b], name, {type:'image/png'})]}); } catch (e) { if (e.name === 'AbortError') return; } }
+  download(b, name);
+}
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); toast(`Сохранено: ${name}`); }
 
 /* =====================================================================
    8. ДЕЙСТВИЯ
    ===================================================================== */
 let toastT = 0, undoFn = null;
-function toast(msg, undo) { undoFn = undo || null; const t = $('#toast');
-  t.innerHTML = `<span>${esc(msg)}</span>${undo?'<button data-act="undo">Отменить</button>':'<span style="width:4px"></span>'}`;
+function toast(msg, undo, label = 'Отменить') { undoFn = undo || null; const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${undo?`<button data-act="undo">${label}</button>`:'<span style="width:4px"></span>'}`;
   t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), undo ? 6000 : 2600); }
 function stepMonth(v) { const d = parts(dnOf(cur.y, cur.m+v, 1)); cur = {...cur, y:d.y, m:d.m}; slide = v; render(); }
 function stepYear(v) { cur.y += v; slide = v; statSel = null; render(); }
@@ -1299,7 +1314,8 @@ const ACT = {
     change(msg, put => { put('swaps', uid(), {...w, c:stamp()}); for (const [p,x] of [[w.a,w.sa],[w.b,w.sb]]) if (x && manual(p,dn)) put('days', p+'|'+w.d, {s:null}); }); },
   unswap(v) { sel = null; change('Подмена отменена', put => put('swaps', v, {...state.swaps[v], del:1})); },
   wday(v) { wdSel = +v; render(); }, metric(v) { metric = v; render(); },
-  recap, recapSend() { sendImage(recapC, `itogi-${cur.y}.png`); },
+  recap, recapSend() { sendFile(recapB, `itogi-${cur.y}.png`); },
+  async recapCopy() { const ok = await copyImage(recapB), b = $('[data-act=recapCopy]'); if (b) b.innerHTML = ok ? 'Скопировано' : 'Не удалось, сохраните'; },
   openLink, closeLink, sendLink, pull, leave() { store.set('view', null); history.replaceState(null, '', location.pathname); location.reload(); },
   day(v) {
     const dn = +v, pid = pidOne();
