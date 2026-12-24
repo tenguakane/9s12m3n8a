@@ -293,6 +293,28 @@ h2.sec{font:750 23px var(--cond);margin:28px 0 8px}
 .demo .cell{height:52px;padding:0;display:grid;place-items:center;align-content:center;grid-template:none;font-size:20px;gap:1px;filter:none}
 .demo .cell .ic{width:16px;height:16px}
 
+/* ---------- Зарплата ---------- */
+input[type=number]{width:100%;min-width:0;min-height:48px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;-webkit-appearance:none;appearance:none;-moz-appearance:textfield}
+.paykey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14.5px;color:var(--ink2);margin:6px 0}
+.paykey span{display:flex;align-items:center;gap:6px}
+.tbl.pay td{white-space:nowrap}
+.tbl.got td,.tbl.got th{font:500 14.5px var(--cond)}
+.tbl.got thead th{font-weight:600;font-size:13.5px}
+.tbl.got td:last-child,.tbl.got tfoot td,.tbl.got tfoot th{font-weight:750}
+.tbl .up{color:var(--ink)}
+.payrow .fld{align-content:start}
+.payrow{display:grid;align-items:start;grid-template-columns:1fr 1fr;gap:10px 10px}
+.jobs{grid-template-columns:1fr 1fr}
+.jobs button[aria-pressed=false]{background:var(--surf);box-shadow:none}
+.jobs button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink);color:var(--ink)}
+.job{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.jobh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.jobh h3{font:750 21px var(--cond);margin:0}
+.job .fld{gap:4px}
+.savebar{position:sticky;bottom:calc(-18px - var(--sb));margin:0 calc(var(--pad)*-1) calc(-18px - var(--sb));padding:12px var(--pad) calc(16px + var(--sb));background:var(--surf);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px}
+.savebar .btn{width:auto;flex:none;min-width:140px}
+.savebar b{display:block;font:750 21px/1.1 var(--cond)}
+
 /* ---------- Сообщение ---------- */
 #toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--nav) + var(--sb) + 12px);transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);min-height:48px;font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -386,6 +408,7 @@ h2.sec{font:750 23px var(--cond);margin:28px 0 8px}
   .cols h2.sec:first-child{margin-top:16px}
   .leg{grid-template-columns:repeat(6,1fr)}
   .stats-seg{max-width:360px}
+  .leg.jobs{grid-template-columns:repeat(4,1fr)}
   .setts{columns:2;column-gap:64px}
   .setts section{break-inside:avoid}
   .setts section:first-child h2{margin-top:8px}
@@ -418,7 +441,7 @@ try{var u=JSON.parse(localStorage.getItem('grafik.ui')||'{}');if(u.theme)documen
 /* =====================================================================
    1. СПРАВОЧНИКИ
    ===================================================================== */
-const VERSION = '1.3.1';
+const VERSION = '1.6.0';
 const TYPES = {
   D:{name:'День',       icon:'sun'},
   N:{name:'Ночь',       icon:'moon'},
@@ -496,15 +519,19 @@ const dShort = dn => { const p = parts(dn); return `${p.d} ${MON[p.m]}`; };
            (null значит «как было»). k=1: a вышел вместо b, k=0: поменялись сменами
    notes:  { 'id|ГГГГ-ММ-ДД': {x, t} }            заметки
    cfg:    { share: {on, id, who, hide, t}, colors: {D, N, O, V, S, t} }   ссылка для коллег, свои цвета смен
+   pays:   { 'ГГГГ-ММ|место': {zp, av, ot, bo, pr, t} }   сколько пришло в этом месяце: зарплата, аванс,
+           отпускные, больничный, премия. Места в JOBS: u, m и o (старые записи без разделения)
+   Суммы хранятся только в данных пользователя: в код и в ссылку для коллег они не попадают.
    У каждой записи есть t (время правки): при синхронизации побеждает более поздняя.
    ===================================================================== */
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('grafik.'+k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('grafik.'+k, JSON.stringify(v)); } catch {} },
 };
-const COLS = ['people','rules','days','swaps','notes','cfg'];
+const PAYF = ['zp','av','ot','bo','pr'], JOBS = {u:'Югок', m:'Метинвест', o:'Без разделения'};
+const COLS = ['people','rules','days','swaps','notes','cfg','pays'];
 function clean(raw, own = true) {               // принимает данные из файла или облака, пропускает только правильные
-  const out = {v:1, people:{}, rules:{}, days:{}, swaps:{}, notes:{}, cfg:{}}, r = raw && typeof raw === 'object' ? raw : {};
+  const out = {v:1, people:{}, rules:{}, days:{}, swaps:{}, notes:{}, cfg:{}, pays:{}}, r = raw && typeof raw === 'object' ? raw : {};
   const num = x => Number.isFinite(x) ? x : 0, okId = k => /^[\w-]{1,40}$/.test(k);
   for (const [k,p] of Object.entries(r.people||{})) if (okId(k) && p)
     out.people[k] = {name:String(p.name??'').slice(0,40), c:num(p.c), t:num(p.t), ...(p.del?{del:1}:{})};
@@ -519,6 +546,10 @@ function clean(raw, own = true) {               // принимает данны
     if (okId(p) && isKey(d) && x) out.notes[k] = {x:x.del?'':String(x.x??'').slice(0,200), t:num(x.t)}; }
   const c = r.cfg?.share;
   if (c) out.cfg.share = {on:c.on?1:0, id:okId(c.id)?c.id:'', who:(Array.isArray(c.who)?c.who:[]).filter(okId), hide:c.hide?1:0, t:num(c.t)};
+  const nn = (x, d) => Number.isFinite(x) && x >= 0 && x < 1e9 ? x : d, isM = m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
+  for (const [k,x] of Object.entries(r.pays||{})) { const [m, j = 'o'] = k.split('|');   // до версии 1.6 места в ключе не было
+    if (!isM(m) || !JOBS[j] || !x) continue; const v = {t:num(x.t)}, id = m+'|'+j; for (const f of PAYF) v[f] = nn(x[f],null);
+    if (!out.pays[id] || v.t > out.pays[id].t) out.pays[id] = v; }
   const cl = r.cfg?.colors;
   if (cl) { out.cfg.colors = {t:num(cl.t)}; for (const k of KEYS) if (/^#[0-9a-f]{6}$/i.test(cl[k])) out.cfg.colors[k] = cl[k].toLowerCase(); }
   if (own && !out.people.me) out.people.me = {name:'Я', c:0, t:0};
@@ -559,7 +590,7 @@ function change(msg, fn, quiet) {
   persist(); render();
   const undo = () => {
     for (const [c,k,old] of log.reverse())
-      state[c][k] = old ? {...old, t:stamp()} : c === 'days' ? {s:null, t:stamp()} : c === 'notes' ? {x:'', t:stamp()} : c === 'cfg' ? {t:stamp()} : {...state[c][k], del:1, t:stamp()};
+      state[c][k] = old ? {...old, t:stamp()} : c === 'days' ? {s:null, t:stamp()} : c === 'notes' ? {x:'', t:stamp()} : c === 'cfg' ? {t:stamp()} : c === 'pays' ? {...Object.fromEntries(PAYF.map(f => [f,null])), t:stamp()} : {...state[c][k], del:1, t:stamp()};
     persist(); render(); if (!quiet) toast('Отменено');
   };
   if (!quiet) toast(msg, undo);
@@ -643,6 +674,19 @@ function count(pid, a, b) {        // включая оба конца
 }
 const countMonth = (pid,y,m) => count(pid, dnOf(y,m,1), dnOf(y,m+1,1)-1);
 const countYear = (pid,y) => count(pid, dnOf(y,0,1), dnOf(y+1,0,1)-1);
+
+/* ---- Деньги: только то, что внесено вручную, без расчётов ---- */
+const PARTS = {zp:['Зарплата','ЗП','var(--ink)'], av:['Аванс','Аванс','var(--ink2)'], ot:['Отпускные','Отп.','var(--V)'], bo:['Больничный','Больн.','var(--S)'], pr:['Премия','Прем.','#3fa45b']};
+const JK = Object.keys(JOBS), mKey = (y, m) => `${y}-${String(m+1).padStart(2,'0')}`;
+const payRec = (y, m, j) => VIEW ? null : state.pays[mKey(y,m)+'|'+j];
+const hasPay = f => !!f && PAYF.some(k => f[k] != null);
+function payOf(y, m, job) {        // суммы месяца по видам: одно место или все вместе, null если ничего не внесено
+  const l = (job ? [job] : JK).map(j => payRec(y,m,j)).filter(hasPay); if (!l.length) return null;
+  const out = {sum:0}; for (const k of PAYF) { out[k] = l.some(f => f[k] != null) ? l.reduce((a,f) => a+(f[k]||0), 0) : null; out.sum += out[k]||0; }
+  return out;
+}
+const payYear = (y, job) => MONTHS.map((_,m) => payOf(y,m,job));
+const money = v => Math.round(v).toLocaleString('ru') + '\u00a0₴';
 
 /* =====================================================================
    4. ЭКРАНЫ
@@ -818,11 +862,11 @@ function vStats() {
     <div class="leg">${KEYS.map(k => `<button data-act="series" data-v="${k}" data-k="s${k}" aria-pressed="${!ui.off.includes(k)}" title="Показать или скрыть на графике"><b>${dotOf(k)}${tot[k]}</b>${TYPES[k].name}</button>`).join('')}<div><b>${tot.shifts}</b>Всего смен</div></div>
     <p class="read"><b>${pick.label}:</b> ${nShifts(pick.c.shifts)}${KEYS.filter(k=>pick.c[k]).map(k=>`, ${TYPES[k].name.toLowerCase()} ${pick.c[k]}`).join('')}</p>
     ${chart(rows, pick.id)}
-    ${wide()?extra[0]:''}${a2}<h2 class="sec">${byM?'По месяцам':'По годам'}</h2>
+    ${wide()?vPay(pid,byM)+extra[0]:''}${a2}<h2 class="sec">${byM?'По месяцам':'По годам'}</h2>
     <table class="tbl"><thead><tr><th><span class="vh">Период</span></th>${['День','Ночь','Вых.','Отп.','Больн.','Смен'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(r => `<tr class="${r.now?'on':''}"><th scope="row"><button data-act="${byM?'openMonth':'openYear'}" data-v="${r.id}" data-k="r${r.id}">${r.label}</button></th>${[...KEYS,'shifts'].map(k=>`<td class="${r.c[k]?'':'z'}">${r.c[k]}</td>`).join('')}</tr>`).join('')}</tbody>
     <tfoot><tr><th scope="row">Итого</th>${[...KEYS,'shifts'].map(k=>`<td>${tot[k]}</td>`).join('')}</tr></tfoot></table>
-    ${wide()?'':extra[0]}${extra[1]}${ft}${a3}`;
+    ${wide()?'':vPay(pid,byM)+extra[0]}${extra[1]}${ft}${a3}`;
 }
 function chart(rows, on, o = {}) {
   const act = o.act || 'bar', ks = o.ks || ['D','N','V','S','O'].filter(k => !ui.off.includes(k)), big = wide(), W = big ? (contentW()-56)/2 : contentW(), H = o.h || (big ? 270 : 200), L = 28, B = 24, T = 20;
@@ -906,6 +950,65 @@ function extras(pid, rows, pick) {
     }
   }
   return [night+week, cmp+debt];
+}
+
+/* ---- Зарплата ---- */
+let payJob = '';                   // выбранное место, пусто = все
+const addUp = a => a.reduce((x,v) => x+(v||0), 0);
+function vPay(pid, byM) {
+  if (VIEW || pid !== people()[0].id) return '';
+  const y = cur.y, t = parts(now), years = [...new Set(Object.entries(state.pays).filter(([,f]) => hasPay(f)).map(([k]) => +k.slice(0,4)))].sort((a,b) => a-b);
+  if (payJob && !years.some(q => payYear(q,payJob).some(Boolean))) payJob = '';
+  const months = payYear(y,payJob), jobSum = j => byM ? addUp(payYear(y,j).map(f => f && f.sum)) : addUp(years.flatMap(q => payYear(q,j).map(f => f && f.sum)));
+  const jobs = JK.filter(j => j !== 'o' || years.some(q => payYear(q,'o').some(Boolean)));
+  const head = `<div class="secrow"><h2 class="sec">Зарплата</h2></div>
+    <div class="leg jobs">${[['','Всего'],...jobs.map(j => [j,JOBS[j]])].map(([j,n]) => `<button data-act="payJob" data-v="${j}" data-k="j${j}" aria-pressed="${payJob===j}"><b>${Math.round(jobSum(j)).toLocaleString('ru')}</b>${n}</button>`).join('')}</div>`;
+  const key = list => { const u = PAYF.filter(k => list.some(f => f && f[k])); return u.length > 1 ? `<div class="paykey">${u.map(k => `<span><i class="dot" style="--c:${PARTS[k][2]}"></i>${PARTS[k][0]}</span>`).join('')}</div>` : ''; };
+  const say = f => f ? money(f.sum) + PAYF.filter(k => f[k]).map(k => `, ${PARTS[k][0].toLowerCase()} ${money(f[k])}`).join('') : 'не внесено';
+  const segs = f => f ? PAYF.map(k => [f[k]||0, PARTS[k][2]]) : [];
+  if (!byM) {
+    if (!years.length) return '';
+    const rows = years.map(q => { const l = payYear(q,payJob).filter(Boolean), f = {sum:addUp(l.map(v => v.sum))}; PAYF.forEach(k => { f[k] = addUp(l.map(v => v[k])); }); return {y:q, n:l.length, f}; }).filter(q => q.n);
+    const on = rows.find(q => q.y===statSel) || rows.find(q => q.y===t.y) || rows[rows.length-1];
+    return `${head}${key(rows.map(q => q.f))}<p class="read"><b>${on.y}:</b> ${say(on.f)}</p>${moneyChart(rows.map(q => ({id:q.y, label:q.y, segs:segs(q.f)})), on.y)}
+      <table class="tbl pay"><thead><tr><th><span class="vh">Год</span></th><th scope="col">Месяцев</th><th scope="col">В среднем</th><th scope="col">За год</th></tr></thead><tbody>${rows.map(q => `<tr class="${q.y===t.y?'on':''}"><th scope="row"><button data-act="openYear" data-v="${q.y}">${q.y}</button></th><td>${q.n}</td><td>${money(q.f.sum/q.n)}</td><td>${money(q.f.sum)}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Итого</th><td>${addUp(rows.map(q=>q.n))}</td><td>${money(addUp(rows.map(q=>q.f.sum))/addUp(rows.map(q=>q.n)))}</td><td>${money(addUp(rows.map(q=>q.f.sum)))}</td></tr></tfoot></table>`;
+  }
+  const on = statSel ?? (y===t.y ? t.m : 0), list = months.filter(Boolean), sum = addUp(list.map(f => f.sum)), prev = payYear(y-1,payJob);
+  const same = months.map((f,m) => f && prev[m] ? f.sum-prev[m].sum : null).filter(v => v!==null), d = addUp(same), best = months.reduce((b,f,m) => f && (b<0 || f.sum>months[b].sum) ? m : b, -1);
+  const num = v => v==null ? '<td class="z">–</td>' : `<td class="${v?'':'z'}">${Math.round(v).toLocaleString('ru')}</td>`;
+  const addBtn = `<button class="btn main" data-act="payMonth" data-v="${on}" data-k="payadd" style="margin:0 0 14px">Внести за ${MONTHS[on].toLowerCase()}</button>`;
+  return `${head}${addBtn}${list.length ? `<p class="hint">В среднем ${money(sum/list.length)} в месяц. Рекорд: ${MONTHS[best].toLowerCase()}, ${money(months[best].sum)}.${same.length ? ` ${d>=0?'Больше':'Меньше'}, чем за те же месяцы ${y-1} года, на ${money(Math.abs(d))}.` : ''}</p>
+    ${key(list)}<p class="read"><b>${MONTHS[on]}:</b> ${say(months[on])}</p>${moneyChart(months.map((f,m) => ({id:m, label:MON[m], segs:segs(f)})), on)}` : `<p class="hint" style="margin-bottom:8px">За ${y} год ничего не внесено.</p>`}
+    <table class="tbl got"><thead><tr><th><span class="vh">Месяц</span></th>${PAYF.map(k => `<th scope="col">${PARTS[k][1]}</th>`).join('')}<th scope="col">Сумма</th></tr></thead><tbody>${MONTHS.map((l,m) => { const f = months[m]; return `<tr class="${y===t.y&&m===t.m?'on':''}"><th scope="row"><button data-act="payMonth" data-v="${m}" data-k="py${m}" aria-label="${l}: открыть">${MON[m]}</button></th>${PAYF.map(k => num(f && f[k])).join('')}${num(f && f.sum)}</tr>`; }).join('')}</tbody>${list.length?`<tfoot><tr><th scope="row">Год</th>${PAYF.map(k => num(addUp(list.map(f => f[k])))).join('')}${num(sum)}</tr></tfoot>`:''}</table>
+    <p class="hint" style="margin-top:8px">Коснитесь названия месяца, чтобы внести или исправить суммы.</p>`;
+}
+function moneyChart(cols, on) {    // cols: [{id, label, segs:[[сумма, цвет]]}]
+  const sums = cols.map(c => c.segs.reduce((a,[v]) => a+v, 0)), W = wide() ? (contentW()-56)/2 : contentW(), H = 190, L = 34, B = 24, T = 20, ph = H-B-T, max = Math.max(1, ...sums);
+  const step = [100,500,1000,2000,5000,10000,20000,50000,100000].find(v => max/v <= 4) || 2e5, top = Math.ceil(max/step)*step, y = v => T+ph-v/top*ph, st = (W-L)/cols.length, bw = Math.min(wide()?30:24, st-6); let s = '';
+  for (let v = 0; v <= top; v += step) s += `<line class="gl" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v/1000}${v?'к':''}</text>`;
+  cols.forEach((c,m) => { const x = L+st*m+(st-bw)/2, live = c.segs.filter(([v]) => v>0); let acc = 0;
+    const b = live.map(([v,col],j) => { const last = j===live.length-1, y1 = y(acc), y0 = y(acc += v) + (last?0:2), h = Math.max(1,y1-y0), q = last ? Math.min(4,h) : 0; return `<path fill="${col}" d="M${x} ${y1}V${y1-h+q}q0 ${-q} ${q} ${-q}H${x+bw-q}q${q} 0 ${q} ${q}V${y1}z"/>`; }).join('');
+    s += `<g class="col" data-act="bar" data-v="${c.id}"><rect x="${L+st*m}" y="0" width="${st}" height="${H}" fill="transparent"/>${b}<text class="${c.id===on?'on':''}" x="${x+bw/2}" y="${H-6}" text-anchor="middle">${c.label}</text>${c.id===on&&sums[m]?`<text class="on" x="${Math.min(W-14,x+bw/2)}" y="${y(sums[m])-6}" text-anchor="middle">${(sums[m]/1000).toLocaleString('ru',{maximumFractionDigits:sums[m]<1e5?1:0})}к</text>`:''}</g>`; });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Суммы по месяцам, те же числа в таблице ниже">${s}</svg>`;
+}
+let payM = 0;
+function openPay(m) {
+  payM = m; const y = cur.y, js = JK.filter(j => j !== 'o' || hasPay(payRec(y,m,'o')));
+  $('#dlg').innerHTML = `<div class="sheet"><header><h2>${MONTHS[m]} ${y}</h2><button class="ib" data-act="closeDlg" aria-label="Закрыть">${ic('x')}</button></header>
+    ${js.map(j => { const f = payRec(y,m,j) || {}; return `<section class="fld job"><div class="jobh"><h3>${JOBS[j]}</h3><span data-js="${j}"></span></div>${j==='o'?'<small>Старая запись из таблицы. Чтобы разделить её, внесите суммы по местам, а здесь сотрите.</small>':''}<div class="payrow">${PAYF.map(k => `<label class="fld"><small>${PARTS[k][0]}</small><input type="number" inputmode="decimal" min="0" step="0.01" data-pay="${j}|${k}" value="${f[k] ?? ''}" placeholder="0"></label>`).join('')}</div></section>`; }).join('')}
+    <div class="savebar"><span id="paytot"></span><button class="btn main" data-act="paySave">Сохранить</button></div></div>`;
+  payTotals(); if (!$('#dlg').open) $('#dlg').showModal(); $('#dlg').scrollTop = 0; $('#dlg').focus();
+}
+const payInputs = () => [...document.querySelectorAll('[data-pay]')].map(e => { const [j,k] = e.dataset.pay.split('|'), v = e.value.trim(); return {j, k, v:v==='' || !(+v >= 0) ? null : +v}; });
+function payTotals() {
+  const l = payInputs(), sum = j => l.reduce((a,x) => a+(!j || x.j===j ? x.v||0 : 0), 0);
+  document.querySelectorAll('[data-js]').forEach(e => { e.textContent = money(sum(e.dataset.js)); }); $('#paytot').innerHTML = `Всего <b>${money(sum())}</b>`;
+}
+function savePay() {
+  const l = payInputs(), y = cur.y; $('#dlg').close();
+  change(`${MONTHS[payM]} ${y}: сохранено`, put => { for (const j of new Set(l.map(x => x.j))) {
+    const f = Object.fromEntries(l.filter(x => x.j===j).map(x => [x.k,x.v])), old = payRec(y,payM,j) || {};
+    if (PAYF.some(k => (old[k] ?? null) !== f[k])) put('pays', mKey(y,payM)+'|'+j, f); } });
 }
 
 /* ---- Настройки ---- */
@@ -1344,6 +1447,7 @@ const ACT = {
   color(v) { colorKey = v; drawColor(); $('#dlg').showModal(); },
   colorSet(v) { setColor(colorKey, v); drawColor(); },
   colorReset() { change('Вернулись стандартные цвета', put => put('cfg', 'colors', {})); },
+  payMonth(v) { openPay(+v); }, payJob(v) { payJob = v; render(); }, paySave: savePay,
   addPerson() { const id = uid(); ui.person = id; saveUi(); change('', put => put('people', id, {name:'', c:Date.now()}), true); const i = document.querySelector(`[data-name="${id}"]`); i.placeholder = 'Имя'; i.focus(); },
   delPerson(v) { change(`Удалён: ${nameOf(v)}`, put => put('people', v, {...state.people[v], del:1})); },
   undo() { const f = undoFn; $('#toast').classList.remove('on'); f?.(); },
@@ -1390,7 +1494,7 @@ document.addEventListener('change', e => {
     state = merge(state, clean(raw)); persist(); render(); toast('Копия загружена');
   }).catch(() => toast('Это не копия графика, файл не подошёл')).finally(() => t.value = '');
 });
-document.addEventListener('input', e => { if (e.target.id === 'mycolor') applyColors({...myColors(), [colorKey]:e.target.value}); });   // видно сразу, пока выбираете
+document.addEventListener('input', e => { if (e.target.dataset.pay) payTotals(); if (e.target.id === 'mycolor') applyColors({...myColors(), [colorKey]:e.target.value}); });   // видно сразу, пока выбираете
 document.addEventListener('keydown', e => {
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input,dialog') && !e.altKey && !e.ctrlKey && !e.metaKey) {
     const v = e.key === 'ArrowLeft' ? -1 : 1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months')) stepYear(v); } if (e.key === 'Escape' && sel) ACT.closeSel(); if (e.key === 'Escape' && brush !== null) ACT.brush(); if (e.key === 'Enter' && e.target.dataset?.name) e.target.blur(); if (e.key === 'Enter' && e.target.id === 'note') ACT.saveNote(); });
