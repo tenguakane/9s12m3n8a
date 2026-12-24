@@ -316,6 +316,9 @@ input[type=number]{width:100%;min-width:0;min-height:48px;background:var(--bg);c
 .savebar .btn{width:auto;flex:none;min-width:140px}
 .savebar b{display:block;font:750 21px/1.1 var(--cond)}
 
+textarea{width:100%;height:150px;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;resize:vertical;white-space:pre;overflow:auto}
+textarea::placeholder{color:var(--ink2);white-space:pre-wrap}
+
 /* ---------- Сообщение ---------- */
 #toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--nav) + var(--sb) + 12px);transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);min-height:48px;font-size:15px}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -442,7 +445,7 @@ try{var u=JSON.parse(localStorage.getItem('grafik.ui')||'{}');if(u.theme)documen
 /* =====================================================================
    1. СПРАВОЧНИКИ
    ===================================================================== */
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 const TYPES = {
   D:{name:'День',       icon:'sun'},
   N:{name:'Ночь',       icon:'moon'},
@@ -972,7 +975,7 @@ function vMoney() {
   const say = f => f ? money(f.sum) + PAYF.filter(k => f[k]).map(k => `, ${PARTS[k][0].toLowerCase()} ${money(f[k])}`).join('') : 'не внесено';
   const segs = f => f ? PAYF.map(k => [f[k]||0, PARTS[k][2]]) : [];
   if (!byM) {
-    if (!years.length) return page('<p class="hint">Пока ничего не внесено. Откройте «По месяцам» и добавьте первую выплату.</p>', '');
+    if (!years.length) return page('<p class="hint">Пока ничего не внесено. Откройте «По месяцам» и добавьте первую выплату.</p><button class="btn main" data-act="payTable" style="margin-top:12px">Перенести из таблицы</button>', '');
     const rows = years.map(q => { const l = payYear(q,payJob).filter(Boolean), f = {sum:addUp(l.map(v => v.sum))}; PAYF.forEach(k => { f[k] = addUp(l.map(v => v[k])); }); return {y:q, n:l.length, f}; }).filter(q => q.n);
     const on = rows.find(q => q.y===statSel) || rows.find(q => q.y===t.y) || rows[rows.length-1];
     return page(`${head}${key(rows.map(q => q.f))}<p class="read"><b>${on.y}:</b> ${say(on.f)}</p>${moneyChart(rows.map(q => ({id:q.y, label:q.y, segs:segs(q.f)})), on.y)}`, `<table class="tbl pay"><thead><tr><th><span class="vh">Год</span></th><th scope="col">Месяцев</th><th scope="col">В среднем</th><th scope="col">За год</th></tr></thead><tbody>${rows.map(q => `<tr class="${q.y===t.y?'on':''}"><th scope="row"><button data-act="openYear" data-v="${q.y}">${q.y}</button></th><td>${q.n}</td><td>${money(q.f.sum/q.n)}</td><td>${money(q.f.sum)}</td></tr>`).join('')}</tbody><tfoot><tr><th scope="row">Итого</th><td>${addUp(rows.map(q=>q.n))}</td><td>${money(addUp(rows.map(q=>q.f.sum))/addUp(rows.map(q=>q.n)))}</td><td>${money(addUp(rows.map(q=>q.f.sum)))}</td></tr></tfoot></table>`);
@@ -980,10 +983,11 @@ function vMoney() {
   const on = statSel ?? (y===t.y ? t.m : 0), list = months.filter(Boolean), sum = addUp(list.map(f => f.sum)), prev = payYear(y-1,payJob);
   const same = months.map((f,m) => f && prev[m] ? f.sum-prev[m].sum : null).filter(v => v!==null), d = addUp(same), best = months.reduce((b,f,m) => f && (b<0 || f.sum>months[b].sum) ? m : b, -1);
   const num = v => v==null ? '<td class="z">–</td>' : `<td class="${v?'':'z'}">${Math.round(v).toLocaleString('ru')}</td>`;
-  const addBtn = `<button class="btn main" data-act="payMonth" data-v="${on}" data-k="payadd" style="margin:0 0 14px">Внести за ${MONTHS[on].toLowerCase()}</button>`;
+  const tbl = `<button class="btn ${years.length?'quiet':'main'}" data-act="payTable" data-k="ptab" ${years.length?'':'style="margin-bottom:8px"'}>Перенести из таблицы</button>`;
+  const addBtn = (years.length ? '' : tbl) + `<button class="btn ${years.length?'main':''}" data-act="payMonth" data-v="${on}" data-k="payadd" style="margin:0 0 14px">Внести за ${MONTHS[on].toLowerCase()}</button>`;
   return page(`${head}${addBtn}${list.length ? `<p class="hint">В среднем ${money(sum/list.length)} в месяц. Рекорд: ${MONTHS[best].toLowerCase()}, ${money(months[best].sum)}.${same.length ? ` ${d>=0?'Больше':'Меньше'}, чем за те же месяцы ${y-1} года, на ${money(Math.abs(d))}.` : ''}</p>
     ${key(list)}<p class="read"><b>${MONTHS[on]}:</b> ${say(months[on])}</p>${moneyChart(months.map((f,m) => ({id:m, label:MON[m], segs:segs(f)})), on)}` : `<p class="hint" style="margin-bottom:8px">За ${y} год ничего не внесено.</p>`}`, `<table class="tbl got"><thead><tr><th><span class="vh">Месяц</span></th>${PAYF.map(k => `<th scope="col">${PARTS[k][1]}</th>`).join('')}<th scope="col">Сумма</th></tr></thead><tbody>${MONTHS.map((l,m) => { const f = months[m]; return `<tr class="${y===t.y&&m===t.m?'on':''}"><th scope="row"><button data-act="payMonth" data-v="${m}" data-k="py${m}" aria-label="${l}: открыть">${MON[m]}</button></th>${PAYF.map(k => num(f && f[k])).join('')}${num(f && f.sum)}</tr>`; }).join('')}</tbody>${list.length?`<tfoot><tr><th scope="row">Год</th>${PAYF.map(k => num(addUp(list.map(f => f[k])))).join('')}${num(sum)}</tr></tfoot>`:''}</table>
-    <p class="hint" style="margin-top:8px">Коснитесь названия месяца, чтобы внести или исправить суммы.</p>`);
+    <p class="hint" style="margin-top:8px">Коснитесь названия месяца, чтобы внести или исправить суммы.</p>${years.length?tbl:''}`);
 }
 function moneyChart(cols, on) {    // cols: [{id, label, segs:[[сумма, цвет]]}]
   const sums = cols.map(c => c.segs.reduce((a,[v]) => a+v, 0)), W = wide() ? (contentW()-56)/2 : contentW(), H = wide() ? 270 : 190, L = 34, B = 24, T = 20, ph = H-B-T, max = Math.max(1, ...sums);
@@ -1001,6 +1005,40 @@ function openPay(m) {
     ${js.map(j => { const f = payRec(y,m,j) || {}; return `<section class="fld job"><div class="jobh"><h3>${JOBS[j]}</h3><span data-js="${j}"></span></div>${j==='o'?'<small>Старая запись из таблицы. Чтобы разделить её, внесите суммы по местам, а здесь сотрите.</small>':''}<div class="payrow">${PAYF.map(k => `<label class="fld"><small>${PARTS[k][0]}</small><input type="number" inputmode="decimal" min="0" step="0.01" data-pay="${j}|${k}" value="${f[k] ?? ''}" placeholder="0"></label>`).join('')}</div></section>`; }).join('')}
     <div class="savebar"><span id="paytot"></span><button class="btn main" data-act="paySave">Сохранить</button></div></div>`;
   payTotals(); if (!$('#dlg').open) $('#dlg').showModal(); $('#dlg').scrollTop = 0; $('#dlg').focus();
+}
+/* Перенос из Google Таблиц или Excel: строки вида «ИЮЛ 2020 | ЗП | Аванс | Отпуск | Больничный | Премия | Сумма» */
+const MW = [['янв','січ'],['фев','лют'],['мар','бер'],['апр','кві'],['май','мая','тра'],['июн','чер'],['июл','лип'],['авг','сер'],['сен','вер'],['окт','жов'],['ноя','лис'],['дек','гру']];
+const HEAD = [['zp',/зп|зарплат/i],['av',/аванс/i],['ot',/отпуск|отп/i],['bo',/больн/i],['pr',/преми/i]];
+function parseTable(txt) {
+  let order = PAYF; const out = {};
+  const num = c => { let v = c.replace(/[^\d,.-]/g,'').replace(/[.,]+$/,''); v = /[.,]\d{3}(?!\d)/.test(v) ? v.replace(/[.,](?=\d{3}(?!\d))/g,'') : v; return +v.replace(',','.') || 0; };
+  for (const line of txt.split(/\r?\n/)) {
+    const m = line.match(/([а-яёіїє]{3,})\.?\s+(\d{4})(?!\d)/i), mi = m ? MW.findIndex(w => w.includes(m[1].slice(0,3).toLowerCase())) : -1;
+    if (mi < 0) { const h = HEAD.map(([k,re]) => [k, line.search(re)]).filter(x => x[1] >= 0).sort((a,b) => a[1]-b[1]); if (h.length > 2) order = h.map(x => x[0]); continue; }
+    const cells = line.slice(m.index+m[0].length).split(/грн\.?|₴|\t/i).filter(c => /\d/.test(c)).map(num); if (!cells.length) continue;
+    const f = {}; for (const k of PAYF) { const i = order.indexOf(k); f[k] = i < 0 || cells[i] === undefined ? null : Math.max(0, cells[i]); }
+    out[mKey(+m[2], mi)] = f;
+  }
+  return out;
+}
+function openTable() {
+  $('#dlg').innerHTML = `<div class="sheet"><header><h2>Перенос из таблицы</h2><button class="ib" data-act="closeDlg" aria-label="Закрыть">${ic('x')}</button></header>
+    <label class="fld"><span>Вставьте строки сюда</span><small>Выделите в Google Таблице строки с месяцами, скопируйте и вставьте. Порядок столбцов: ЗП, аванс, отпуск, больничный, премия.</small><textarea id="ptxt" placeholder="ЯНВ 2026   13,659 грн.   6,053 грн. …" autocomplete="off" spellcheck="false"></textarea></label>
+    <div class="fld"><span>Куда записать</span><div class="seg" style="background:var(--bg)">${['o','u','m'].map(j => `<button data-act="tabJob" data-v="${j}" aria-pressed="${tabJob===j}">${JOBS[j]}</button>`).join('')}</div></div>
+    <p class="read" id="pfound" style="min-height:24px">Найденные месяцы появятся здесь.</p>
+    <button class="btn main" data-act="tabSave" disabled>Записать</button>
+    <button class="btn quiet" data-act="tabFile">Выбрать файл zarplata-dannye.json</button></div>`;
+  if (!$('#dlg').open) $('#dlg').showModal(); $('#ptxt').focus();
+}
+let tabJob = 'o';
+function checkTable() {
+  const f = parseTable($('#ptxt').value), ks = Object.keys(f).sort(), sum = addUp(ks.map(k => addUp(PAYF.map(x => f[k][x])))), nm = k => `${MON[+k.slice(5)-1]} ${k.slice(0,4)}`;
+  $('#pfound').innerHTML = ks.length ? `<b>Найдено: ${plural(ks.length,'месяц','месяца','месяцев')}</b>, ${nm(ks[0])} – ${nm(ks[ks.length-1])}, всего ${money(sum)}` : $('#ptxt').value.trim() ? 'Строк с месяцами не нашлось. Нужен вид «ЯНВ 2026» и суммы за ним.' : 'Найденные месяцы появятся здесь.';
+  $('[data-act=tabSave]').disabled = !ks.length;
+}
+function saveTable() {
+  const f = parseTable($('#ptxt').value), ks = Object.keys(f); if (!ks.length) return; $('#dlg').close();
+  change(`Записано: ${plural(ks.length,'месяц','месяца','месяцев')}`, put => { for (const k of ks) put('pays', k+'|'+tabJob, f[k]); });
 }
 const payInputs = () => [...document.querySelectorAll('[data-pay]')].map(e => { const [j,k] = e.dataset.pay.split('|'), v = e.value.trim(); return {j, k, v:v==='' || !(+v >= 0) ? null : +v}; });
 function payTotals() {
@@ -1451,7 +1489,8 @@ const ACT = {
   color(v) { colorKey = v; drawColor(); $('#dlg').showModal(); },
   colorSet(v) { setColor(colorKey, v); drawColor(); },
   colorReset() { change('Вернулись стандартные цвета', put => put('cfg', 'colors', {})); },
-  payMonth(v) { openPay(+v); }, payJob(v) { payJob = v; render(); }, paySave: savePay,
+  payMonth(v) { openPay(+v); }, payJob(v) { payJob = v; render(); }, paySave: savePay, payTable: openTable, tabSave: saveTable, tabFile() { $('#dlg').close(); $('#file').click(); },
+  tabJob(v) { tabJob = v; document.querySelectorAll('[data-act=tabJob]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v===v)); },
   addPerson() { const id = uid(); ui.person = id; saveUi(); change('', put => put('people', id, {name:'', c:Date.now()}), true); const i = document.querySelector(`[data-name="${id}"]`); i.placeholder = 'Имя'; i.focus(); },
   delPerson(v) { change(`Удалён: ${nameOf(v)}`, put => put('people', v, {...state.people[v], del:1})); },
   undo() { const f = undoFn; $('#toast').classList.remove('on'); f?.(); },
@@ -1495,10 +1534,10 @@ document.addEventListener('change', e => {
   else if (t.dataset.af) { if (isKey(t.value)) { af[t.dataset.af] = dnKey(t.value); prevFill(); } }
   else if (t.id === 'file' && t.files[0]) t.files[0].text().then(x => {
     const raw = JSON.parse(x); if (!raw.people || !raw.days) throw 0;
-    state = merge(state, clean(raw)); persist(); render(); toast('Копия загружена');
+    const add = clean(raw), n = new Set(Object.keys(add.pays).filter(k => hasPay(add.pays[k])).map(k => k.slice(0,7))).size; state = merge(state, add); persist(); render(); toast(n ? `Загружено, выплаты за ${plural(n,'месяц','месяца','месяцев')}` : 'Копия загружена, выплат в файле нет');
   }).catch(() => toast('Это не копия графика, файл не подошёл')).finally(() => t.value = '');
 });
-document.addEventListener('input', e => { if (e.target.dataset.pay) payTotals(); if (e.target.id === 'mycolor') applyColors({...myColors(), [colorKey]:e.target.value}); });   // видно сразу, пока выбираете
+document.addEventListener('input', e => { if (e.target.dataset.pay) payTotals(); if (e.target.id === 'ptxt') checkTable(); if (e.target.id === 'mycolor') applyColors({...myColors(), [colorKey]:e.target.value}); });   // видно сразу, пока выбираете
 document.addEventListener('keydown', e => {
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input,dialog') && !e.altKey && !e.ctrlKey && !e.metaKey) {
     const v = e.key === 'ArrowLeft' ? -1 : 1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months') || (ui.view==='money' && moneyMode==='months')) stepYear(v); } if (e.key === 'Escape' && sel) ACT.closeSel(); if (e.key === 'Escape' && brush !== null) ACT.brush(); if (e.key === 'Enter' && e.target.dataset?.name) e.target.blur(); if (e.key === 'Enter' && e.target.id === 'note') ACT.saveNote(); });
