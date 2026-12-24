@@ -21,7 +21,7 @@
 /* ---------- Темы: меняют только фон и текст, цвета смен везде одни ---------- */
 :root{
   --bg:#101b3b;--surf:#1b2850;--surf2:#293766;--line:#33427a;--ink:#edf1ff;--ink2:#aeb9e0;
-  --D:#d28c18;--onD:#221400;--N:#6a78f0;--onN:#fff;--V:#2aa7b8;--onV:#00171b;--S:#d14a72;--onS:#fff;
+  --D:#d28c18;--onD:#221400;--N:#6a78f0;--onN:#fff;--V:#2aa7b8;--onV:#00171b;--S:#d14a72;--onS:#fff;--warn:#d14a72;
   --text:"Sofia Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --cond:"Sofia Sans Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
   --nav:62px;--sb:env(safe-area-inset-bottom,0px);--pad:16px;
@@ -56,7 +56,7 @@ body.brushing #grid{touch-action:none;user-select:none;-webkit-user-select:none;
 #nav button{display:grid;place-items:center;align-content:center;gap:3px;font-size:12.5px;color:var(--ink2);position:relative}
 #nav button[aria-current=page]{color:var(--ink);font-weight:700}
 #nav button[aria-current=page]::before{content:"";position:absolute;top:-1px;width:36px;height:3px;border-radius:0 0 3px 3px;background:var(--ink)}
-#nav .alert::after{content:"";position:absolute;top:11px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--S)}
+#nav .alert::after{content:"";position:absolute;top:11px;left:calc(50% + 9px);width:8px;height:8px;border-radius:50%;background:var(--warn)}
 
 /* ---------- Кнопки ---------- */
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;font-weight:650;background:var(--surf2);width:100%;text-decoration:none;color:var(--ink)}
@@ -276,8 +276,22 @@ h2.sec{font:750 23px var(--cond);margin:28px 0 8px}
 .steps a{color:var(--ink);font-weight:650}
 .stat{display:flex;gap:12px;align-items:center;background:var(--surf);border-radius:12px;padding:12px 14px}
 .stat small{display:block;color:var(--ink2);font-size:14px}
-.err{color:var(--ink);border-left:4px solid var(--S);padding-left:12px;font-size:15px}
+.err{color:var(--ink);border-left:4px solid var(--warn);padding-left:12px;font-size:15px}
 .ver{color:var(--ink2);font-size:14px;margin-top:28px}
+
+/* свой цвет выходного: по умолчанию он сливается с фоном темы */
+[data-o] .O{background:var(--O)!important;color:var(--onO)!important}
+[data-o] .dot.o{background:var(--O);box-shadow:none}
+.settings-types{margin:0 0 12px}
+.pal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.pal button,.pal label{aspect-ratio:1;min-width:0;padding:0;width:100%;border-radius:10px;display:grid;place-items:center;position:relative;cursor:pointer}
+.pal [aria-pressed=true],.pal .on{outline:2.5px solid var(--ink);outline-offset:2.5px}
+.pal label{border:1.5px solid var(--ink2);color:var(--ink)}
+.pal label input{position:absolute;inset:0;width:100%;height:100%;min-width:0;padding:0;border:0;opacity:0;cursor:pointer}
+.pal label:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.demo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:var(--bg);border-radius:14px;padding:12px}
+.demo .cell{height:52px;padding:0;display:grid;place-items:center;align-content:center;grid-template:none;font-size:20px;gap:1px;filter:none}
+.demo .cell .ic{width:16px;height:16px}
 
 /* ---------- Сообщение ---------- */
 #toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--nav) + var(--sb) + 12px);transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);min-height:48px;font-size:15px}
@@ -343,6 +357,7 @@ h2.sec{font:750 23px var(--cond);margin:28px 0 8px}
   .side header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
   .side header b{font:750 21px/1.15 var(--cond)}
   .side header .ib{margin-right:-10px}
+  .settings-types button{height:74px}
   .side .types{grid-template-columns:1fr;gap:6px}
   .side .types button{height:46px;display:flex;justify-content:flex-start;align-items:center;gap:12px;padding:0 14px;font-size:17px}
   .side p{color:var(--ink2);font-size:15px}
@@ -403,7 +418,7 @@ try{var u=JSON.parse(localStorage.getItem('grafik.ui')||'{}');if(u.theme)documen
 /* =====================================================================
    1. СПРАВОЧНИКИ
    ===================================================================== */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const TYPES = {
   D:{name:'День',       icon:'sun'},
   N:{name:'Ночь',       icon:'moon'},
@@ -444,6 +459,7 @@ const ICONS = {
   note:'M5 4.5h14v10l-5 5H5zM14 19.5v-5h5M8.5 9h7M8.5 12.5h4',
   undo:'M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3',
   star:'M12 4l2.400 5 5.5.7-4 3.800 1 5.5-4.900-2.700L7.100 19l1-5.5-4-3.800 5.5-.7z',
+  drop:'M12 3.5c3.5 4 6 7 6 10a6 6 0 0 1-12 0c0-3 2.5-6 6-10z',
   cloud:'M7 18.5a4.5 4.5 0 0 1-.4-9 6 6 0 0 1 11.5 1.3 3.9 3.9 0 0 1-.6 7.7z',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -478,7 +494,7 @@ const dShort = dn => { const p = parts(dn); return `${p.d} ${MON[p.m]}`; };
    swaps:  { id: {d, a, b, sa, sb, k, c, t, del} }   подмена в день d: a получает смену sa, b получает sb
            (null значит «как было»). k=1: a вышел вместо b, k=0: поменялись сменами
    notes:  { 'id|ГГГГ-ММ-ДД': {x, t} }            заметки
-   cfg:    { share: {on, id, who, hide, t} }      ссылка для коллег
+   cfg:    { share: {on, id, who, hide, t}, colors: {D, N, O, V, S, t} }   ссылка для коллег, свои цвета смен
    У каждой записи есть t (время правки): при синхронизации побеждает более поздняя.
    ===================================================================== */
 const store = {
@@ -502,6 +518,8 @@ function clean(raw, own = true) {               // принимает данны
     if (okId(p) && isKey(d) && x) out.notes[k] = {x:x.del?'':String(x.x??'').slice(0,200), t:num(x.t)}; }
   const c = r.cfg?.share;
   if (c) out.cfg.share = {on:c.on?1:0, id:okId(c.id)?c.id:'', who:(Array.isArray(c.who)?c.who:[]).filter(okId), hide:c.hide?1:0, t:num(c.t)};
+  const cl = r.cfg?.colors;
+  if (cl) { out.cfg.colors = {t:num(cl.t)}; for (const k of KEYS) if (/^#[0-9a-f]{6}$/i.test(cl[k])) out.cfg.colors[k] = cl[k].toLowerCase(); }
   if (own && !out.people.me) out.people.me = {name:'Я', c:0, t:0};
   return out;
 }
@@ -540,7 +558,7 @@ function change(msg, fn, quiet) {
   persist(); render();
   const undo = () => {
     for (const [c,k,old] of log.reverse())
-      state[c][k] = old ? {...old, t:stamp()} : c === 'days' ? {s:null, t:stamp()} : c === 'notes' ? {x:'', t:stamp()} : {...state[c][k], del:1, t:stamp()};
+      state[c][k] = old ? {...old, t:stamp()} : c === 'days' ? {s:null, t:stamp()} : c === 'notes' ? {x:'', t:stamp()} : c === 'cfg' ? {t:stamp()} : {...state[c][k], del:1, t:stamp()};
     persist(); render(); if (!quiet) toast('Отменено');
   };
   if (!quiet) toast(msg, undo);
@@ -550,6 +568,45 @@ function persist() { fresh(); if (VIEW) return; store.set('data', state); queueS
 
 const people = () => Object.entries(state.people).filter(([,p]) => !p.del).map(([id,p]) => ({id,...p})).sort((a,b) => a.c-b.c || (a.id<b.id?-1:1));
 const nameOf = id => state.people[id]?.name || 'Без имени';
+
+/* ---- Свои цвета смен: подставляются в те же переменные --D --N --O --V --S ---- */
+const PALETTE = {'#d28c18':'Янтарный','#e3c62f':'Жёлтый','#e0702e':'Оранжевый','#d8453f':'Красный','#d14a72':'Малиновый','#e07fb0':'Розовый','#9a5fd6':'Фиолетовый','#6a78f0':'Индиго',
+  '#3b8fe0':'Синий','#2aa7b8':'Бирюзовый','#3fa45b':'Зелёный','#93b83a':'Салатовый','#9a6b48':'Коричневый','#7d8594':'Серый','#e4e8f0':'Светлый'};
+const rgb = h => [1,3,5].map(i => { const v = parseInt(h.slice(i,i+2),16)/255; return v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4; });
+const lum = h => { const [a,b,c] = rgb(h); return .2126*a+.7152*b+.0722*c; };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+const inkOn = h => contrast(h,'#ffffff') >= contrast(h,'#14161c') ? '#ffffff' : '#14161c';
+function lab(h) { const [r,g,b] = rgb(h), l = Math.cbrt(.4122*r+.5363*g+.0515*b), m = Math.cbrt(.2119*r+.6807*g+.1074*b), s = Math.cbrt(.0883*r+.2817*g+.63*b);
+  return [.2105*l+.7936*m-.0041*s, 1.978*l-2.4286*m+.4506*s, .0259*l+.7828*m-.8087*s]; }
+const apart = (a, b) => { const x = lab(a), y = lab(b); return 100*Math.hypot(x[0]-y[0], x[1]-y[1], x[2]-y[2]); };
+const myColors = () => state.cfg.colors || {};
+function applyColors(c = myColors()) {
+  let el = $('#colors'); if (!el) { el = document.createElement('style'); el.id = 'colors'; document.head.append(el); }
+  const css = KEYS.filter(k => c[k]).map(k => `--${k}:${c[k]}!important;--on${k}:${inkOn(c[k])}!important`).join(';');
+  const txt = css ? `:root,[data-theme]{${css}}` : ''; if (el.textContent !== txt) el.textContent = txt;
+  document.documentElement.toggleAttribute('data-o', !!c.O);
+}
+const colorOf = k => (css(k) || css('surf')).toLowerCase();
+function colorHint(k) {            // предупреждаем, если смены станет трудно различить
+  const me = colorOf(k), twin = KEYS.find(x => x !== k && apart(me, colorOf(x)) < 9);
+  if (twin) return `Почти как «${TYPES[twin].name}», в календаре их легко спутать.`;
+  if (k !== 'O' && contrast(me, css('bg')) < 1.8) return 'Почти сливается с фоном этой темы.';
+  return '';
+}
+let colorKey = 'D';
+function drawColor() {
+  const el = $('#dlg'), k = colorKey, c = myColors()[k], now = c || (k==='O' ? '' : colorOf(k)), own = now && !PALETTE[now], hint = colorHint(k), act = document.activeElement?.dataset?.k;
+  el.innerHTML = `<div class="sheet"><header><h2>Цвет: ${TYPES[k].name.toLowerCase()}</h2><button class="ib" data-act="closeDlg" aria-label="Закрыть">${ic('x')}</button></header>
+    <div class="demo" aria-hidden="true">${['D','N','O','O','V','S'].map((x,i) => `<span class="cell ${x}">${i+1}${x==='O'?'':ic(TYPES[x].icon)}</span>`).join('')}</div>
+    <div class="pal">${Object.entries(PALETTE).map(([h,n]) => `<button style="background:${h}" data-act="colorSet" data-v="${h}" data-k="c${h}" aria-label="${n}" title="${n}" aria-pressed="${now===h}"></button>`).join('')}<label class="${own?'on':''}" title="Свой цвет" ${own?`style="background:${now};color:${inkOn(now)}"`:''}>${ic('drop')}<input type="color" id="mycolor" value="${now || colorOf('O')}" aria-label="Свой цвет"></label></div>
+    <p class="hint" id="colorhint" style="min-height:20px">${hint || 'Капля в конце открывает выбор любого цвета.'}</p>
+    <div class="two"><button class="btn" data-act="colorSet" data-v="" data-k="c0" ${c?'':'disabled'}>Стандартный</button><button class="btn main" data-act="closeDlg" data-k="cok">Готово</button></div></div>`;
+  if (act) el.querySelector(`[data-k="${CSS.escape(act)}"]`)?.focus({preventScroll:true});
+}
+function setColor(k, v) {
+  const {t, ...c} = myColors(); if (v) c[k] = v; else delete c[k];
+  change('', put => put('cfg', 'colors', c), true);
+}
 
 /* ---- Какая смена в этот день ---- */
 function rulesOf(pid) {
@@ -597,6 +654,7 @@ const pidOne = () => state.people[ui.person] && !state.people[ui.person].del ? u
 const together = () => ui.person === '*' && people().length > 1;
 
 function render() {
+  applyColors();
   if (VIEW && !people().length) {
     $('#nav div').innerHTML = '';
     $('#view').innerHTML = `<div class="now"><h1>${view.err ? 'График не открылся' : 'Открываю график'}</h1><p>${view.err || 'Загружаю смены коллеги.'}</p>${view.err ? '<div class="row"><button class="btn" data-act="pull">Повторить</button><button class="btn quiet" data-act="leave">Создать свой график</button></div>' : ''}</div>`;
@@ -776,7 +834,7 @@ function chart(rows, on, o = {}) {
     const x = L+st*i+(st-bw)/2, live = ks.filter(k => r.c[k]); let acc = 0, b = '';
     live.forEach((k,j) => {
       const y1 = y(acc), y0 = y(acc += r.c[k]) + (j < live.length-1 ? 2 : 0), hh = Math.max(1, y1-y0), rr = j===live.length-1 ? Math.min(4,hh) : 0;
-      b += `<path fill="${k==='O'?'var(--surf2)':`var(--${k})`}" d="M${x} ${y1}V${y0+rr}q0 ${-rr} ${rr} ${-rr}H${x+bw-rr}q${rr} 0 ${rr} ${rr}V${y1}z"/>`;
+      b += `<path fill="${k==='O'?'var(--O,var(--surf2))':`var(--${k})`}" d="M${x} ${y1}V${y0+rr}q0 ${-rr} ${rr} ${-rr}H${x+bw-rr}q${rr} 0 ${rr} ${rr}V${y1}z"/>`;
     });
     s += `<g class="col" data-act="${act}" data-v="${r.id}"><rect x="${L+st*i}" y="0" width="${st}" height="${H}" fill="transparent"/><g opacity="${r.late && r.id!==on ? .5 : 1}">${b}</g><text class="${r.id===on?'on':''}" x="${x+bw/2}" y="${H-6}" text-anchor="middle">${r.ax}</text>${r.id===on&&acc?`<text class="on" x="${x+bw/2}" y="${y(acc)-6}" text-anchor="middle">${acc}</text>`:''}</g>`;
   });
@@ -864,6 +922,10 @@ function vSettings() {
   return `<div class="bar"><h2>Настройки</h2></div>
   <div class="setts"><section><h2 class="sec" style="margin-top:8px">Тема</h2>
   ${themes}
+  </section><section><h2 class="sec">Цвета смен</h2>
+  <div class="types settings-types">${KEYS.map(k => `<button class="${k}" data-act="color" data-v="${k}" data-k="cl${k}" aria-label="Изменить цвет: ${TYPES[k].name}">${ic(TYPES[k].icon)}${TYPES[k].name}</button>`).join('')}</div>
+  <p class="hint">Коснитесь смены, чтобы выбрать цвет. Он действует во всех темах и на всех ваших устройствах.</p>
+  ${KEYS.some(k => myColors()[k]) ? '<button class="btn quiet" data-act="colorReset" data-k="clr0">Вернуть все стандартные</button>' : ''}
   </section><section><h2 class="sec">График</h2>
   <div class="set"><button class="btn" data-act="fill" data-k="sfill">${ic('fill')}Автозаполнение</button></div>
   </section><section><h2 class="sec">Люди</h2>
@@ -1129,13 +1191,13 @@ function softRender() { if (!stroke && !/^(text|password|date)$/.test(document.a
    ===================================================================== */
 const css = n => getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
 function canvasOf(h) { const c = document.createElement('canvas'); c.width = 1080; c.height = h; const x = c.getContext('2d'); x.fillStyle = css('bg'); x.fillRect(0,0,1080,h); return [c,x]; }
-const paintOf = s => s==='O' ? [css('surf'),css('ink2')] : s ? [css(s),css('on'+s)] : [css('bg'),css('ink2')];
+const paintOf = s => s==='O' ? [css('O')||css('surf'),css('onO')||css('ink2')] : s ? [css(s),css('on'+s)] : [css('bg'),css('ink2')];
 function legendTo(x, c, y) {
   let px = 60; x.textAlign = 'left'; x.textBaseline = 'middle';
   for (const k of KEYS.filter(k => c[k])) {
     const t = `${TYPES[k].name} ${c[k]}`; x.font = `650 38px "Sofia Sans Condensed",sans-serif`; const w = x.measureText(t).width + 78;
     if (px + w > 1040) { px = 60; y += 58; }
-    x.fillStyle = k==='O' ? css('surf2') : css(k); x.beginPath(); x.roundRect(px,y-15,30,30,8); x.fill();
+    x.fillStyle = css(k) || css('surf2'); x.beginPath(); x.roundRect(px,y-15,30,30,8); x.fill();
     x.fillStyle = css('ink'); x.fillText(t, px+42, y+2); px += w;
   }
 }
@@ -1263,6 +1325,9 @@ const ACT = {
   statMode(v) { statMode = v; statSel = null; render(); }, bar(v) { statSel = +v; render(); },
   series(v) { ui.off = ui.off.includes(v) ? ui.off.filter(x=>x!==v) : [...ui.off,v]; saveUi(); render(); },
   theme(v) { ui.theme = v; document.documentElement.dataset.theme = v; saveUi(); render(); },
+  color(v) { colorKey = v; drawColor(); $('#dlg').showModal(); },
+  colorSet(v) { setColor(colorKey, v); drawColor(); },
+  colorReset() { change('Вернулись стандартные цвета', put => put('cfg', 'colors', {})); },
   addPerson() { const id = uid(); ui.person = id; saveUi(); change('', put => put('people', id, {name:'', c:Date.now()}), true); const i = document.querySelector(`[data-name="${id}"]`); i.placeholder = 'Имя'; i.focus(); },
   delPerson(v) { change(`Удалён: ${nameOf(v)}`, put => put('people', v, {...state.people[v], del:1})); },
   undo() { const f = undoFn; $('#toast').classList.remove('on'); f?.(); },
@@ -1296,7 +1361,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.who || 'hide' in t.dataset) {
+  if (t.id === 'mycolor') { setColor(colorKey, t.value.toLowerCase()); drawColor(); }
+  else if (t.dataset.who || 'hide' in t.dataset) {
     const c = state.cfg.share || draft, n = {...c, who: t.dataset.who ? (t.checked ? [...new Set([...c.who, t.dataset.who])] : c.who.filter(x => x !== t.dataset.who)) : c.who, hide: 'hide' in t.dataset ? +t.checked : c.hide};
     if (state.cfg.share) setShare(n); else Object.assign(draft, n);
   }
@@ -1308,6 +1374,7 @@ document.addEventListener('change', e => {
     state = merge(state, clean(raw)); persist(); render(); toast('Копия загружена');
   }).catch(() => toast('Это не копия графика, файл не подошёл')).finally(() => t.value = '');
 });
+document.addEventListener('input', e => { if (e.target.id === 'mycolor') applyColors({...myColors(), [colorKey]:e.target.value}); });   // видно сразу, пока выбираете
 document.addEventListener('keydown', e => {
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.target.closest('input,dialog') && !e.altKey && !e.ctrlKey && !e.metaKey) {
     const v = e.key === 'ArrowLeft' ? -1 : 1; if (ui.view==='month') stepMonth(v); else if (ui.view==='year' || (ui.view==='stats' && statMode==='months')) stepYear(v); } if (e.key === 'Escape' && sel) ACT.closeSel(); if (e.key === 'Escape' && brush !== null) ACT.brush(); if (e.key === 'Enter' && e.target.dataset?.name) e.target.blur(); if (e.key === 'Enter' && e.target.id === 'note') ACT.saveNote(); });
